@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace DBCore\Plugin;
 
 use DBCore\Contracts\PluginInterface;
+use DBCore\Plugin\Enums\PluginLifecycleAction;
+use DBCore\Plugin\Enums\PluginStatus;
 use DBCore\Plugin\Exceptions\InvalidPluginException;
 use DBCore\Plugin\Exceptions\PluginNotFoundException;
 

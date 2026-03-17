@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin;
 
+use DBCore\Plugin\Enums\PluginStatus;
+
 /**
  * 插件清单值对象
  *
