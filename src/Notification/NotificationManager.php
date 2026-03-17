@@ -7,7 +7,7 @@ namespace DBCore\Notification;
 use Throwable;
 use Psr\Log\LoggerInterface;
 use DBCore\Contracts\NotificationChannelInterface;
-use DBCore\Notification\NotificationMessage;
+use DBCore\Notification\DTOs\NotificationMessage;
 use DBCore\Notification\Exceptions\NotificationSendException;
 
 /**

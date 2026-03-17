@@ -7,7 +7,7 @@ namespace DBCore\Audit;
 use Throwable;
 use Psr\Log\LoggerInterface;
 use DBCore\Contracts\AuditLoggerInterface;
-use DBCore\Audit\AuditRecord;
+use DBCore\Audit\DTOs\AuditRecord;
 use DBCore\Audit\Exceptions\AuditWriteException;
 
 /**

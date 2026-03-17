@@ -7,7 +7,7 @@ namespace DBCore\Notification\Channels;
 use Throwable;
 use InvalidArgumentException;
 use DBCore\Contracts\NotificationChannelInterface;
-use DBCore\Notification\NotificationMessage;
+use DBCore\Notification\DTOs\NotificationMessage;
 use DBCore\Notification\Enums\NotificationStatus;
 use DBCore\Notification\Models\Notification;
 use DBCore\Notification\Exceptions\NotificationSendException;
