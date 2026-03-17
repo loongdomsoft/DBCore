@@ -29,9 +29,9 @@ class Setting extends Model
     /**
      * 数据表名称
      *
-     * 遵循 DBCore 自有表 core_ 前缀规范
+     * 与 config('dbcore.setting.table') 默认值保持一致
      */
-    protected $table = 'core_settings';
+    protected $table = 'dbcore_settings';
 
     /**
      * 允许批量赋值的字段
