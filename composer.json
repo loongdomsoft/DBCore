@@ -1,0 +1,61 @@
+{
+    "name": "loongdomsoft/dbcore",
+    "description": "DBCore for Laravel + Filament — shared core infrastructure for DBShop, DBMall and DBErp",
+    "type": "library",
+    "license": "proprietary",
+    "keywords": ["laravel", "filament", "dbcore", "dbshop", "dbmall", "dberp"],
+    "authors": [
+        {
+            "name": "LoongdomSoft",
+            "email": "dev@loongdomsoft.com"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^11.0",
+        "illuminate/database": "^11.0",
+        "illuminate/filesystem": "^11.0",
+        "illuminate/notifications": "^11.0",
+        "illuminate/events": "^11.0",
+        "illuminate/auth": "^11.0",
+        "filament/filament": "^3.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0",
+        "phpunit/phpunit": "^11.0",
+        "pestphp/pest": "^3.0",
+        "pestphp/pest-plugin-laravel": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Loongdomsoft\\DBCore\\": "src/"
+        },
+        "files": [
+            "src/Support/Helpers/helpers.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Loongdomsoft\\DBCore\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Loongdomsoft\\DBCore\\DBCoreServiceProvider"
+            ],
+            "aliases": {
+                "DBCore": "Loongdomsoft\\DBCore\\Facades\\DBCore"
+            }
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
