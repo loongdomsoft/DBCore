@@ -10,12 +10,16 @@
 | 中覆盖任意配置项，包内默认值通过 mergeConfigFrom() 兜底。
 |
 | 配置分组说明：
-|   name         — 包标识信息
+|   enabled      — 包全局总开关
 |   modules      — 核心模块启用开关
+|   setting      — 系统设置模块配置
 |   plugin       — 插件系统配置
+|   filesystem   — 文件系统配置
+|   auth         — 认证模块配置
+|   permission   — 权限模块配置
+|   admin        — 后台管理配置
 |   audit        — 审计日志配置
 |   notification — 通知模块配置
-|   api          — API 基础预留配置
 |
 */
 
@@ -23,23 +27,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | 包名称与版本
+    | 全局总开关
     |--------------------------------------------------------------------------
     |
-    | name    用于日志、异常信息等场景的标识。
-    | version 跟随包版本号维护，与 composer.json 保持一致。
+    | false 时 DBCoreServiceProvider 将跳过所有模块的注册与引导，
+    | 适用于需要在特定环境下完全禁用 DBCore 的场景。
     |
     */
 
-    'name'    => env('DBCORE_NAME', 'DBCore'),
-    'version' => '1.0.0',
+    'enabled' => env('DBCORE_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
     | 核心模块启用开关
     |--------------------------------------------------------------------------
     |
-    | 每个键对应一个核心模块，值为 true 时模块正常加载，
+    | 每个键对应一个核心模块，值为 true 时模块正常加载。
     | 设为 false 可在不需要某模块的宿主项目中禁用，
     | 减少不必要的 ServiceProvider 注册与资源加载。
     |
@@ -76,21 +79,102 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | 系统设置模块配置
+    |--------------------------------------------------------------------------
+    |
+    | driver        存储驱动，当前支持 'database'，后续可扩展 'file'。
+    | table         存储设置项的数据表名，对应 Migration 中的 core_settings。
+    | cache_enabled 是否启用一级缓存（内存 + Laravel Cache 双层）。
+    | cache_key     Laravel Cache 中缓存设置项的前缀键名。
+    |
+    */
+
+    'setting' => [
+        'driver'        => env('DBCORE_SETTING_DRIVER', 'database'),
+        'table'         => 'core_settings',
+        'cache_enabled' => env('DBCORE_SETTING_CACHE', true),
+        'cache_key'     => env('DBCORE_SETTING_CACHE_KEY', 'dbcore.settings'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | 插件系统配置
     |--------------------------------------------------------------------------
     |
-    | path          插件根目录，相对于 base_path()。
-    | auto_discover 是否在启动时自动扫描并注册插件目录下的插件。
-    | state_driver  插件状态（启用/禁用/已安装等）持久化驱动：
-    |               'database' — 存入 core_plugins 表（推荐生产使用）
-    |               'file'     — 存入 storage/dbcore/plugins-state.json
+    | scan_paths    启动时自动扫描的插件目录列表，相对于 base_path()。
+    |               支持配置多个路径，便于宿主扩展自定义插件目录。
+    | cache_enabled 是否缓存已扫描到的插件清单，减少重复 I/O。
+    | cache_key     插件清单在 Laravel Cache 中的缓存键名。
     |
     */
 
     'plugin' => [
-        'path'          => env('DBCORE_PLUGIN_PATH', 'plugins'),
-        'auto_discover' => env('DBCORE_PLUGIN_AUTO_DISCOVER', true),
-        'state_driver'  => env('DBCORE_PLUGIN_STATE_DRIVER', 'database'),
+        'scan_paths'    => [
+            env('DBCORE_PLUGIN_PATH', 'plugins'),
+        ],
+        'cache_enabled' => env('DBCORE_PLUGIN_CACHE', true),
+        'cache_key'     => env('DBCORE_PLUGIN_CACHE_KEY', 'dbcore.plugins'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | 文件系统配置
+    |--------------------------------------------------------------------------
+    |
+    | default_disk 默认使用的 Laravel 磁盘名称（对应 config/filesystems.php
+    |              中 disks 的键名），DBCore 文件操作未指定磁盘时使用此值。
+    |
+    */
+
+    'filesystem' => [
+        'default_disk' => env('DBCORE_FILESYSTEM_DISK', 'local'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | 认证模块配置
+    |--------------------------------------------------------------------------
+    |
+    | guard 认证守卫名称，对应 config/auth.php 中 guards 的键名。
+    |       DBCore Admin 后台默认使用独立守卫，与宿主前台用户隔离。
+    |
+    */
+
+    'auth' => [
+        'guard' => env('DBCORE_AUTH_GUARD', 'web'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | 权限模块配置
+    |--------------------------------------------------------------------------
+    |
+    | driver 权限驱动：
+    |        'spatie'   — 基于 spatie/laravel-permission（推荐）
+    |        'laravel'  — 仅使用 Laravel 原生 Gate / Policy
+    |
+    */
+
+    'permission' => [
+        'driver' => env('DBCORE_PERMISSION_DRIVER', 'spatie'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | 后台管理配置
+    |--------------------------------------------------------------------------
+    |
+    | panel_id           Filament Panel 注册标识，唯一，宿主多 Panel 时需区分。
+    | panel_path         后台访问路径前缀，最终 URL 形如 /admin。
+    | navigation_enabled 是否启用 DBCore 动态导航注册机制；
+    |                    false 时宿主可完全接管 Filament 导航配置。
+    |
+    */
+
+    'admin' => [
+        'panel_id'           => env('DBCORE_ADMIN_PANEL_ID', 'admin'),
+        'panel_path'         => env('DBCORE_ADMIN_PANEL_PATH', 'admin'),
+        'navigation_enabled' => env('DBCORE_ADMIN_NAVIGATION', true),
     ],
 
     /*
@@ -98,11 +182,11 @@ return [
     | 审计日志配置
     |--------------------------------------------------------------------------
     |
-    | enabled        全局开关，false 时跳过所有审计记录。
+    | enabled        模块级开关，false 时跳过所有审计写入。
     | driver         存储驱动：
     |                'database' — 写入 core_audit_logs 表（推荐）
     |                'log'      — 写入 Laravel 日志文件
-    | retention_days 日志保留天数，定时任务超期后自动清理，0 表示永不清理。
+    | retention_days 日志保留天数，0 表示永不自动清理。
     |
     */
 
@@ -117,29 +201,17 @@ return [
     | 通知模块配置
     |--------------------------------------------------------------------------
     |
-    | default_channel 系统默认通知频道，可选值：
-    |                 'database' — 站内通知（写入 notifications 表）
-    |                 'mail'     — 邮件通知
-    |                 'broadcast'— 实时广播通知
+    | enabled         模块级开关，false 时禁用 DBCore 通知分发逻辑。
+    | default_channel 默认通知频道，可选值：
+    |                 'database'  — 站内通知（写入 notifications 表）
+    |                 'mail'      — 邮件通知
+    |                 'broadcast' — 实时广播通知
     |
     */
 
     'notification' => [
+        'enabled'         => env('DBCORE_NOTIFICATION_ENABLED', true),
         'default_channel' => env('DBCORE_NOTIFICATION_CHANNEL', 'database'),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | API 基础预留配置
-    |--------------------------------------------------------------------------
-    |
-    | foundation_enabled 控制 DBCore 是否对外暴露基础 API 路由。
-    |                    当前阶段仅作路由开关预留，具体 API 随模块开发补充。
-    |
-    */
-
-    'api' => [
-        'foundation_enabled' => env('DBCORE_API_ENABLED', false),
     ],
 
 ];
