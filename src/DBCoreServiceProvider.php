@@ -16,6 +16,9 @@ use DBCore\Auth\Contracts\CurrentUserResolverInterface;
 use DBCore\Permission\PermissionManager;
 use DBCore\Permission\Drivers\SpatiePermissionDriver;
 use DBCore\Permission\Contracts\PermissionDriverInterface;
+use DBCore\Admin\AdminManager;
+use DBCore\Admin\PanelRegistry;
+use DBCore\Admin\NavigationRegistry;
 
 /**
  * DBCore 核心服务提供者
@@ -129,20 +132,26 @@ class DBCoreServiceProvider extends ServiceProvider
 
         // PermissionManager 单例：构造函数依赖 PermissionDriverInterface，由容器自动注入
         $this->app->singleton(PermissionManager::class);
+
+        // PanelRegistry 单例：Admin 面板配置注册表
+        $this->app->singleton(PanelRegistry::class);
+
+        // NavigationRegistry 单例：Admin 导航条目与分组注册表
+        $this->app->singleton(NavigationRegistry::class);
+
+        // AdminManager 单例：Admin 模块统一入口，依赖 PanelRegistry + NavigationRegistry，由容器自动注入
+        $this->app->singleton(AdminManager::class);
     }
 
     /**
      * 注册第二阶段各模块绑定骨架
      *
-     * 当前阶段各 Manager 实现尚未完成，此处仅作预留占位。
-     * Auth / Permission / Admin / Audit / Notification 模块的 Contract
-     * 绑定将随各自 Manager 实现完成后在此处按需补充。
+     * Auth / Permission / Admin 模块绑定已迁移至 registerCoreBindings()。
+     * 此方法预留用于后续 Audit / Notification 等模块按需补充。
      */
     protected function registerModuleBindings(): void
     {
-        // 待各模块 Manager 实现就绪后，在此处按模块逐步注册，例如：
-        // $this->app->singleton(PermissionManager::class);
-        // $this->app->singleton(AdminManager::class);
+        // 预留：Audit、Notification 等模块绑定按需在此处补充
     }
 
     // -----------------------------------------------------------------------

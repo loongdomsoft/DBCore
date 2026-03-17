@@ -29,7 +29,7 @@ use DBCore\Notification\Enums\NotificationStatus;
  * 设计说明：
  * - 本模型只作为数据持久化载体，不承载通知发送或阅读跟踪逻辑
  * - 所有写入操作应通过 DatabaseNotificationChannel 进行，不要在外部直接 create/save
- * - 标记已读逻辑由 NotificationService 或专用 Action 统一处理
+ * - 标记已读逻辑由 NotificationManager 或专用 Action 统一处理
  */
 class Notification extends Model
 {

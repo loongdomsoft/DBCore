@@ -4,266 +4,167 @@ declare(strict_types=1);
 
 namespace DBCore\Admin;
 
-use DBCore\Admin\Contracts\AdminModuleInterface;
-use DBCore\Admin\Contracts\NavigationProviderInterface;
 use DBCore\Admin\DTOs\NavigationGroup;
 use DBCore\Admin\DTOs\NavigationItem;
-use DBCore\Admin\Exceptions\AdminInitializationException;
-use DBCore\Admin\AdminPanelRegistry;
-use DBCore\Admin\Support\AdminModuleManifest;
 
 /**
  * Admin 模块管理器
  *
- * 作为 DBCore Admin 模块的核心入口协调类，统一管理后台基础设施的生命周期。
+ * 作为 DBCore Admin 模块的统一入口协调类，负责对接面板注册表与导航注册表。
  *
  * 职责说明：
- * - 协调 AdminPanelRegistry 完成面板与模块的注册
- * - 驱动所有已启用模块执行 register() 和 boot() 生命周期
- * - 收集所有实现了 NavigationProviderInterface 的模块提供的导航结构
- * - 按权限标识收集所有模块所需权限，供 Permission 模块统一注册
- *
- * 扩展说明：
- * - 后续阶段将扩展为与 Filament Panel 深度联动，实现动态导航注入
- * - 插件接入后台时，通过 AdminManager::registerModule() 完成接入
- * - 权限检查应委托给 Permission 模块，AdminManager 只做声明式收集
+ * - 代理 PanelRegistry，提供面板配置的注册与读取入口
+ * - 代理 NavigationRegistry，提供导航分组与导航条目的注册与读取入口
+ * - 不承载模块生命周期管理（register/boot）、权限收集等职责
  * - 不直接处理 HTTP 请求，不承载任何业务后台页面逻辑
  *
+ * 扩展说明：
+ * - 后续阶段与 Filament PanelProvider 深度联动时，将在此处添加面板构建方法
+ * - 插件注入导航时，通过 AdminManager::addNavigationItem() 完成接入
+ * - 权限过滤逻辑由 Permission 模块负责，本类只做注册与透传
+ *
  * 绑定方式：
- * AdminManager 应以单例形式绑定至 IoC 容器，由 DBCoreServiceProvider 完成注册。
+ * AdminManager 以单例形式绑定至 IoC 容器，由 DBCoreServiceProvider 完成注册。
  */
 class AdminManager
 {
     /**
-     * 默认后台面板标识
+     * 面板注册表，负责面板配置的存储
      */
-    protected const DEFAULT_PANEL_ID = 'admin';
+    protected PanelRegistry $panelRegistry;
 
     /**
-     * 后台面板注册表，维护面板与模块集合
+     * 导航注册表，负责导航条目与分组的存储
      */
-    protected AdminPanelRegistry $registry;
-
-    /**
-     * 当前后台上下文，在 boot 阶段构建
-     */
-    protected ?AdminContext $context = null;
-
-    /**
-     * 标记 boot 阶段是否已执行，防止重复 boot
-     */
-    protected bool $booted = false;
+    protected NavigationRegistry $navigationRegistry;
 
     /**
      * 构造 Admin 管理器实例
      *
-     * @param AdminPanelRegistry $registry 后台面板注册表，由 ServiceProvider 注入
+     * @param PanelRegistry      $panelRegistry      面板注册表，由 IoC 容器注入
+     * @param NavigationRegistry $navigationRegistry 导航注册表，由 IoC 容器注入
      */
-    public function __construct(AdminPanelRegistry $registry)
-    {
-        $this->registry = $registry;
+    public function __construct(
+        PanelRegistry      $panelRegistry,
+        NavigationRegistry $navigationRegistry,
+    ) {
+        $this->panelRegistry      = $panelRegistry;
+        $this->navigationRegistry = $navigationRegistry;
     }
 
     /**
-     * 注册一个后台模块至注册表
+     * 注册一个面板配置
      *
-     * 此方法只做内存注册，不触发任何生命周期动作。
-     * 通常在 ServiceProvider::register() 阶段由核心或插件调用。
+     * 代理至 PanelRegistry::register()，为插件或宿主提供统一注册入口。
      *
-     * @param  AdminModuleInterface $module 待注册的后台模块实例
-     * @throws AdminInitializationException 模块标识重复时
-     */
-    public function registerModule(AdminModuleInterface $module): void
-    {
-        $this->registry->registerModule($module);
-    }
-
-    /**
-     * 注册一个后台模块元数据清单
-     *
-     * 支持轻量注册（仅记录元数据，不实例化入口类）的场景，
-     * 例如插件在 register 阶段仅声明元数据，boot 阶段再实例化。
-     *
-     * @param  AdminModuleManifest $manifest 待注册的模块元数据清单
-     * @throws AdminInitializationException 模块标识重复时
-     */
-    public function registerManifest(AdminModuleManifest $manifest): void
-    {
-        $this->registry->registerManifest($manifest);
-    }
-
-    /**
-     * 注册后台面板标识
-     *
-     * 为 Filament Panel 的后续接入预留入口，当前阶段仅记录标识。
-     *
-     * @param  string               $panelId 面板唯一标识符
-     * @param  array<string, mixed> $config  面板配置项（当前阶段预留）
-     * @throws AdminInitializationException 面板标识重复时
+     * @param  string               $panelId 面板唯一标识符，例如 "admin"
+     * @param  array<string, mixed> $config  面板配置项（可选，当前阶段预留扩展）
      */
     public function registerPanel(string $panelId, array $config = []): void
     {
-        $this->registry->registerPanel($panelId, $config);
+        $this->panelRegistry->register($panelId, $config);
     }
 
     /**
-     * 执行所有已启用模块的 register 生命周期
+     * 获取指定面板的配置项
      *
-     * 遍历注册表中所有已启用的模块，依次调用其 register() 方法。
-     * 此方法应在 DBCoreServiceProvider::register() 阶段调用一次。
-     * 调用顺序不保证，模块 register() 内不应依赖其他模块已完成注册。
+     * @param  string $panelId 面板标识符
+     * @return array<string, mixed>|null 未注册时返回 null
      */
-    public function registerAll(): void
+    public function getPanel(string $panelId): ?array
     {
-        foreach ($this->registry->enabledModules() as $module) {
-            // 执行模块 register 生命周期，完成 IoC 绑定等基础资源注册
-            $module->register();
-        }
+        return $this->panelRegistry->get($panelId);
     }
 
     /**
-     * 执行所有已启用模块的 boot 生命周期并构建后台上下文
+     * 返回所有已注册的面板配置集合
      *
-     * 遍历已启用模块，依次调用其 boot() 方法，传递当前后台上下文。
-     * 此方法应在 DBCoreServiceProvider::boot() 阶段调用一次。
-     * boot 阶段保证所有核心服务已完成绑定，模块可安全依赖其他服务。
-     *
-     * @param  AdminContext|null $context 后台上下文；null 时自动构建默认上下文
+     * @return array<string, array<string, mixed>>
      */
-    public function bootAll(?AdminContext $context = null): void
+    public function panels(): array
     {
-        // 防止重复执行 boot，确保状态一致性
-        if ($this->booted) {
-            return;
-        }
-
-        // 若未传入上下文，则构建默认后台上下文
-        $this->context = $context ?? AdminContext::default(self::DEFAULT_PANEL_ID);
-
-        foreach ($this->registry->enabledModules() as $module) {
-            // 执行模块 boot 生命周期，注册路由、视图、导航、权限声明等
-            $module->boot($this->context);
-        }
-
-        $this->booted = true;
+        return $this->panelRegistry->all();
     }
 
     /**
-     * 收集所有已启用模块提供的导航分组列表
+     * 注册一个导航条目
      *
-     * 遍历所有同时实现了 NavigationProviderInterface 的已启用模块，
-     * 按模块导航优先级排序后合并返回全部导航分组。
+     * 代理至 NavigationRegistry::addItem()，为插件 boot 阶段提供统一注入入口。
      *
-     * @return list<NavigationGroup>
+     * @param NavigationItem $item 待注册的导航条目实例
      */
-    public function collectNavigationGroups(): array
+    public function addNavigationItem(NavigationItem $item): void
     {
-        $groups = [];
-
-        // 只收集实现了 NavigationProviderInterface 的已启用模块的导航分组
-        foreach ($this->getNavigationProviders() as $provider) {
-            foreach ($provider->getNavigationGroups() as $group) {
-                $groups[] = $group;
-            }
-        }
-
-        return $groups;
+        $this->navigationRegistry->addItem($item);
     }
 
     /**
-     * 收集所有已启用模块提供的导航条目列表
+     * 注册一个导航分组
      *
-     * 遍历所有同时实现了 NavigationProviderInterface 的已启用模块，
-     * 按模块导航优先级排序后合并返回全部导航条目。
+     * 代理至 NavigationRegistry::addGroup()，为插件 boot 阶段提供统一注入入口。
+     *
+     * @param NavigationGroup $group 待注册的导航分组实例
+     */
+    public function addNavigationGroup(NavigationGroup $group): void
+    {
+        $this->navigationRegistry->addGroup($group);
+    }
+
+    /**
+     * 返回所有已注册的导航条目
+     *
+     * 返回按 sort 字段升序排列的条目列表，供 Filament Panel 挂载时消费。
      *
      * @return list<NavigationItem>
      */
-    public function collectNavigationItems(): array
+    public function navigationItems(): array
     {
-        $items = [];
+        $items = array_values($this->navigationRegistry->allItems());
 
-        // 只收集实现了 NavigationProviderInterface 的已启用模块的导航条目
-        foreach ($this->getNavigationProviders() as $provider) {
-            foreach ($provider->getNavigationItems() as $item) {
-                $items[] = $item;
-            }
-        }
+        // 按 sort 升序排列，确保菜单项顺序稳定
+        usort($items, fn (NavigationItem $a, NavigationItem $b) => $a->sort <=> $b->sort);
 
         return $items;
     }
 
     /**
-     * 收集所有已启用模块声明的权限标识列表（去重后）
+     * 返回所有已注册的导航分组
      *
-     * 汇总所有模块通过 requiredPermissions() 声明的权限标识，
-     * 供 Permission 模块批量注册时使用。
+     * 返回按 sort 字段升序排列的分组列表，供 Filament Panel 挂载时消费。
      *
-     * @return list<string>
+     * @return list<NavigationGroup>
      */
-    public function collectRequiredPermissions(): array
+    public function navigationGroups(): array
     {
-        $permissions = [];
+        $groups = array_values($this->navigationRegistry->allGroups());
 
-        foreach ($this->registry->enabledModules() as $module) {
-            foreach ($module->requiredPermissions() as $permission) {
-                $permissions[] = $permission;
-            }
-        }
+        // 按 sort 升序排列，确保分组顺序稳定
+        usort($groups, fn (NavigationGroup $a, NavigationGroup $b) => $a->sort <=> $b->sort);
 
-        // 去重后返回，避免 Permission 模块重复注册同一权限
-        return array_values(array_unique($permissions));
+        return $groups;
     }
 
     /**
-     * 返回当前后台上下文
+     * 返回面板注册表实例（逃生舱口）
      *
-     * 若 boot 阶段尚未执行，则返回 null。
+     * 供需要直接操作注册表的扩展场景使用，优先通过 AdminManager 间接操作。
      *
-     * @return AdminContext|null
+     * @return PanelRegistry
      */
-    public function getContext(): ?AdminContext
+    public function getPanelRegistry(): PanelRegistry
     {
-        return $this->context;
+        return $this->panelRegistry;
     }
 
     /**
-     * 判断 Admin 模块是否已完成 boot 初始化
+     * 返回导航注册表实例（逃生舱口）
      *
-     * @return bool
+     * 供需要直接操作注册表的扩展场景使用，优先通过 AdminManager 间接操作。
+     *
+     * @return NavigationRegistry
      */
-    public function isBooted(): bool
+    public function getNavigationRegistry(): NavigationRegistry
     {
-        return $this->booted;
-    }
-
-    /**
-     * 返回后台面板注册表实例
-     *
-     * 供需要直接操作注册表的扩展场景使用，一般情况下应通过 AdminManager 间接操作。
-     *
-     * @return AdminPanelRegistry
-     */
-    public function getRegistry(): AdminPanelRegistry
-    {
-        return $this->registry;
-    }
-
-    /**
-     * 获取所有同时实现了 NavigationProviderInterface 的已启用模块
-     * 并按导航优先级升序排序
-     *
-     * @return list<NavigationProviderInterface&AdminModuleInterface>
-     */
-    protected function getNavigationProviders(): array
-    {
-        $providers = array_filter(
-            $this->registry->enabledModules(),
-            fn (AdminModuleInterface $m) => $m instanceof NavigationProviderInterface,
-        );
-
-        // 按导航优先级升序排序，确保核心模块导航排在插件之前
-        usort($providers, fn ($a, $b) => $a->getNavigationPriority() <=> $b->getNavigationPriority());
-
-        return array_values($providers);
+        return $this->navigationRegistry;
     }
 }
