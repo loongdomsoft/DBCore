@@ -10,6 +10,12 @@ use DBCore\Setting\SettingManager;
 use DBCore\Setting\Repositories\DatabaseSettingRepository;
 use DBCore\Plugin\PluginManager;
 use DBCore\Filesystem\FilesystemManager;
+use DBCore\Auth\AuthManager;
+use DBCore\Auth\LaravelCurrentUserResolver;
+use DBCore\Auth\Contracts\CurrentUserResolverInterface;
+use DBCore\Permission\PermissionManager;
+use DBCore\Permission\Drivers\SpatiePermissionDriver;
+use DBCore\Permission\Contracts\PermissionDriverInterface;
 
 /**
  * DBCore 核心服务提供者
@@ -102,6 +108,27 @@ class DBCoreServiceProvider extends ServiceProvider
 
         // FilesystemManager 单例：构造函数依赖 Application，由容器自动注入
         $this->app->singleton(FilesystemManager::class);
+
+        // CurrentUserResolverInterface -> LaravelCurrentUserResolver
+        // LaravelCurrentUserResolver 依赖 \Illuminate\Auth\AuthManager，由容器自动注入
+        $this->app->singleton(
+            CurrentUserResolverInterface::class,
+            LaravelCurrentUserResolver::class
+        );
+
+        // AuthManager 单例：构造函数依赖 LaravelAuth + CurrentUserResolverInterface，由容器自动注入
+        $this->app->singleton(AuthManager::class);
+
+        // PermissionDriverInterface -> SpatiePermissionDriver
+        // SpatiePermissionDriver 依赖 Illuminate\Contracts\Auth\Access\Gate，由容器自动注入
+        // 宿主应用如需切换驱动，可在自身 ServiceProvider 中重新绑定此 Contract
+        $this->app->singleton(
+            PermissionDriverInterface::class,
+            SpatiePermissionDriver::class
+        );
+
+        // PermissionManager 单例：构造函数依赖 PermissionDriverInterface，由容器自动注入
+        $this->app->singleton(PermissionManager::class);
     }
 
     /**
@@ -114,7 +141,6 @@ class DBCoreServiceProvider extends ServiceProvider
     protected function registerModuleBindings(): void
     {
         // 待各模块 Manager 实现就绪后，在此处按模块逐步注册，例如：
-        // $this->app->singleton(AuthManager::class);
         // $this->app->singleton(PermissionManager::class);
         // $this->app->singleton(AdminManager::class);
     }
