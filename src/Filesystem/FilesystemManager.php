@@ -125,25 +125,38 @@ class FilesystemManager
     /**
      * 向默认磁盘的指定路径写入内容
      *
-     * @param  string $path     目标文件路径
-     * @param  string $contents 文件内容
-     * @return bool
+     * 支持字符串与 resource stream 两种形式，$options 透传至底层 Laravel Storage，
+     * 可用于设置可见性（'visibility' => 'public'）、Content-Type 等磁盘级元数据。
+     *
+     * @param  string            $path     目标文件路径（相对于磁盘根目录）
+     * @param  string|resource   $contents 文件内容，支持字符串或可读 resource stream
+     * @param  array<string,mixed> $options Laravel Storage put() 选项，如 visibility、mimetype 等
+     * @return bool                         写入成功返回 true
      */
-    public function put(string $path, string $contents): bool
+    public function put(string $path, mixed $contents, array $options = []): bool
     {
-        return $this->disk()->put($path, $contents);
+        // 直接委托底层 Laravel Storage，原生支持 mixed $contents 与 $options，
+        // 绕过 FileStorageInterface 的 string 限制以保留完整透传能力
+        return $this->app->make('filesystem')
+            ->disk($this->defaultDisk)
+            ->put($path, $contents, $options);
     }
 
     /**
      * 从默认磁盘读取指定路径的文件内容
      *
-     * @param  string $path 文件路径
-     * @return string
+     * 文件不存在时返回 null，而非抛出异常，便于调用方进行 null 检查。
      *
-     * @throws \DBCore\Filesystem\Exceptions\FileNotFoundException 文件不存在时抛出
+     * @param  string      $path 文件路径（相对于磁盘根目录）
+     * @return string|null       文件内容；文件不存在时返回 null
      */
-    public function get(string $path): string
+    public function get(string $path): ?string
     {
+        // 先判断文件是否存在，避免底层抛出异常，统一以 null 表达「不存在」语义
+        if (! $this->disk()->exists($path)) {
+            return null;
+        }
+
         return $this->disk()->get($path);
     }
 

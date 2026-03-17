@@ -181,19 +181,15 @@ DBCore for Laravel + Filament 是 DB 系列产品的共享基础设施层。
 后续请严格按以上约束协助我，不要偏离边界，不要引入业务模块，不要过度设计。
 
 ---
-现在开始进入 DBCore 第二阶段的 Plugin 模块 MVP。
+现在开始进入 DBCore 第二阶段的 Filesystem 模块 MVP。
 
 边界要求：
-1. Plugin 是共享基础设施的插件内核，不是插件市场
-2. 当前阶段只做最小可运行能力，不做在线安装、远程下载、插件商城、复杂升级系统
-3. 当前目标是实现：
-   - 插件目录扫描
-   - manifest 读取
-   - 插件清单注册
-   - 插件启用/禁用状态管理
+1. Filesystem 模块是对 Laravel Filesystem 的统一适配层
+2. 当前阶段不重造 Flysystem，不做媒体库，不做文件中心后台
+3. 当前目标只实现最小文件操作能力
 4. 命名空间统一为 DBCore\\
 5. 保留中文类注释、方法注释、必要中文行内注释
-6. 结构尽量采用 Contract + Manager + Registry + Reader
-7. 不要过度设计，不要引入业务插件概念
+6. 结构尽量采用 Contract + Manager + Adapter
+7. 不要过度设计
 
 请严格按以上边界协助生成代码。
