@@ -1,109 +1,145 @@
 <?php
 
+declare(strict_types=1);
+
 namespace DBCore;
 
 use Illuminate\Support\ServiceProvider;
+use DBCore\Contracts\SettingRepositoryInterface;
+use DBCore\Setting\SettingManager;
+use DBCore\Setting\Repositories\DatabaseSettingRepository;
+use DBCore\Plugin\PluginManager;
+use DBCore\Filesystem\FilesystemManager;
 
 /**
  * DBCore 核心服务提供者
  *
- * DBCore for Laravel + Filament 的主入口 ServiceProvider，负责：
- * - 在 register() 阶段合并包配置，确保宿主可覆盖默认值
- * - 在 boot() 阶段完成路由、视图、语言包、Migration 的加载
- * - 在 CLI 模式下注册可发布资产（config / migrations / views / lang）
+ * DBCore for Laravel + Filament 的统一启动入口，职责划分：
  *
- * 遵循标准 Laravel package 开发规范：
- * register() 只做 IoC 绑定，boot() 负责引导资源与发布声明。
- * 子模块 ServiceProvider 将在后续开发阶段逐步在 register() 中注册。
+ * register() 阶段（IoC 容器绑定，不触发任何外部基础设施）：
+ *   - registerConfig()          合并包默认配置
+ *   - registerCoreBindings()    注册最小可运行核心绑定（Setting / Plugin / Filesystem）
+ *   - registerModuleBindings()  注册第二阶段各模块绑定骨架
+ *
+ * boot() 阶段（所有 Provider 的 register() 完成后执行）：
+ *   - bootPublishing()   声明可发布资产（仅 CLI 环境）
+ *   - bootMigrations()   加载包 Migration 路径
+ *   - bootModules()      按模块启用开关协调基础资源加载
+ *
+ * 遵循 Laravel package 开发规范，保持职责单一、边界清晰。
  */
 class DBCoreServiceProvider extends ServiceProvider
 {
     /**
      * 注册包服务绑定
      *
-     * 仅在此处做 IoC 容器绑定与配置合并，不触发任何
-     * 依赖外部基础设施（数据库、文件系统等）的操作，
-     * 以确保在整个 ServiceProvider 加载链完成前不产生副作用。
+     * 仅做 IoC 容器绑定与配置合并，不触发任何依赖外部基础设施
+     * （数据库、缓存、文件系统等）的操作，确保加载链无副作用。
      */
     public function register(): void
     {
-        // 将包默认配置合并到应用配置中，
-        // 宿主发布并修改 config/dbcore.php 后，其值将优先于包默认值
-        $this->mergeConfigFrom(
-            __DIR__ . '/../config/dbcore.php',
-            'dbcore'
-        );
-
-        // 子模块 ServiceProvider 将在此处按顺序注册，例如：
-        // $this->app->register(PluginServiceProvider::class);
-        // $this->app->register(SettingServiceProvider::class);
+        $this->registerConfig();
+        $this->registerCoreBindings();
+        $this->registerModuleBindings();
     }
 
     /**
      * 引导包资源
      *
-     * 所有 ServiceProvider 的 register() 都已执行完毕后，
-     * 才会进入 boot() 阶段，此处可安全地加载路由、视图、
-     * 语言包、Migration，并声明可发布资产。
+     * 所有 ServiceProvider 的 register() 执行完毕后进入此阶段，
+     * 可安全加载路由、视图、语言包、Migration，并声明可发布资产。
      */
     public function boot(): void
     {
-        // 加载 Web 路由与 API 路由
-        $this->bootRoutes();
-
-        // 注册视图命名空间 'dbcore'，支持 view('dbcore::xxx') 调用
-        $this->loadViewsFrom(
-            __DIR__ . '/../resources/views',
-            'dbcore'
-        );
-
-        // 注册语言包命名空间 'dbcore'，支持 __('dbcore::core.xxx') 调用
-        $this->loadTranslationsFrom(
-            __DIR__ . '/../resources/lang',
-            'dbcore'
-        );
-
-        // 声明包 Migration 路径，执行 php artisan migrate 时自动包含
-        $this->loadMigrationsFrom(
-            __DIR__ . '/../database/migrations'
-        );
-
-        // 仅在 Artisan CLI 环境下注册可发布资产，避免对 HTTP 请求产生开销
-        if ($this->app->runningInConsole()) {
-            $this->bootPublishes();
-        }
+        $this->bootPublishing();
+        $this->bootMigrations();
+        $this->bootModules();
     }
 
+    // -----------------------------------------------------------------------
+    // register() 私有协调方法
+    // -----------------------------------------------------------------------
+
     /**
-     * 加载包路由文件
+     * 合并包默认配置
      *
-     * Web 路由与 API 路由分文件维护，各自应用对应的中间件组。
-     * loadRoutesFrom() 内部已自动处理路由缓存判断，
-     * 生产环境执行过 route:cache 后无需重复加载路由文件。
+     * 宿主发布并修改 config/dbcore.php 后，其值将优先于包默认值。
      */
-    protected function bootRoutes(): void
+    protected function registerConfig(): void
     {
-        // 加载 Web 路由，应用 'web' 中间件组
-        $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
-
-        // 加载 API 路由，应用 'api' 中间件组
-        $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
+        $this->mergeConfigFrom(
+            __DIR__ . '/../config/dbcore.php',
+            'dbcore'
+        );
     }
 
     /**
-     * 声明可发布的资产
+     * 注册最小可运行核心绑定
+     *
+     * 当前阶段仅绑定第二阶段优先启动的三个核心模块：
+     *   - Setting    键值配置存储
+     *   - Plugin     插件生命周期管理
+     *   - Filesystem 文件访问与存储适配
+     *
+     * 若已有对应 Contract，则同时完成 Contract -> Implementation 的绑定，
+     * 调用方只依赖 Contract，底层实现替换时无需修改业务代码。
+     */
+    protected function registerCoreBindings(): void
+    {
+        // SettingRepositoryInterface -> DatabaseSettingRepository（数据库驱动）
+        // 宿主如需切换存储驱动，可在自身 ServiceProvider 中重新绑定此 Contract
+        $this->app->singleton(
+            SettingRepositoryInterface::class,
+            DatabaseSettingRepository::class
+        );
+
+        // SettingManager 单例：构造函数通过 IoC 容器自动注入 SettingRepositoryInterface
+        $this->app->singleton(SettingManager::class);
+
+        // PluginManager 单例：构造函数依赖 PluginRegistry / PluginLifecycle，
+        // IoC 容器会自动递归解析，无需在此手动 new
+        $this->app->singleton(PluginManager::class);
+
+        // FilesystemManager 单例：构造函数依赖 Application，由容器自动注入
+        $this->app->singleton(FilesystemManager::class);
+    }
+
+    /**
+     * 注册第二阶段各模块绑定骨架
+     *
+     * 当前阶段各 Manager 实现尚未完成，此处仅作预留占位。
+     * Auth / Permission / Admin / Audit / Notification 模块的 Contract
+     * 绑定将随各自 Manager 实现完成后在此处按需补充。
+     */
+    protected function registerModuleBindings(): void
+    {
+        // 待各模块 Manager 实现就绪后，在此处按模块逐步注册，例如：
+        // $this->app->singleton(AuthManager::class);
+        // $this->app->singleton(PermissionManager::class);
+        // $this->app->singleton(AdminManager::class);
+    }
+
+    // -----------------------------------------------------------------------
+    // boot() 私有协调方法
+    // -----------------------------------------------------------------------
+
+    /**
+     * 声明可发布的资产（仅 CLI 环境执行）
      *
      * 宿主项目通过以下命令按需发布对应资产：
      *   php artisan vendor:publish --tag=dbcore-config
      *   php artisan vendor:publish --tag=dbcore-migrations
      *   php artisan vendor:publish --tag=dbcore-views
      *   php artisan vendor:publish --tag=dbcore-lang
-     *
-     * 发布后宿主可在不修改包源码的情况下对配置和视图进行自定义覆盖。
      */
-    protected function bootPublishes(): void
+    protected function bootPublishing(): void
     {
-        // 发布配置文件至宿主 config/dbcore.php
+        // 仅在 Artisan CLI 环境下注册，避免对 HTTP 请求产生不必要开销
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
+        // 发布核心配置文件至宿主 config/dbcore.php
         $this->publishes([
             __DIR__ . '/../config/dbcore.php' => config_path('dbcore.php'),
         ], 'dbcore-config');
@@ -123,4 +159,49 @@ class DBCoreServiceProvider extends ServiceProvider
             __DIR__ . '/../resources/lang' => lang_path('vendor/dbcore'),
         ], 'dbcore-lang');
     }
+
+    /**
+     * 加载包 Migration 路径
+     *
+     * 执行 php artisan migrate 时自动包含 DBCore 提供的 Migration 文件。
+     * 宿主若已通过 dbcore-migrations 发布，此处加载不会与之冲突。
+     */
+    protected function bootMigrations(): void
+    {
+        $this->loadMigrationsFrom(
+            __DIR__ . '/../database/migrations'
+        );
+    }
+
+    /**
+     * 模块启动协调
+     *
+     * 读取 config('dbcore.modules.*') 按启用状态协调各模块的基础资源加载。
+     * 当前阶段仅完成视图、语言包注册及 Admin 模块路由的条件加载，
+     * 各模块深层 boot 逻辑由各自 Manager 在后续迭代中实现。
+     */
+    protected function bootModules(): void
+    {
+        // 注册视图命名空间 'dbcore'，支持 view('dbcore::xxx') 调用
+        $this->loadViewsFrom(
+            __DIR__ . '/../resources/views',
+            'dbcore'
+        );
+
+        // 注册语言包命名空间 'dbcore'，支持 __('dbcore::xxx') 调用
+        $this->loadTranslationsFrom(
+            __DIR__ . '/../resources/lang',
+            'dbcore'
+        );
+
+        // Admin 模块启用时才加载后台路由，避免在不需要后台的宿主中产生路由污染
+        if (config('dbcore.modules.admin', true)) {
+            $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
+            $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
+        }
+
+        // 其余模块（Setting / Plugin / Filesystem 等）的 boot 协调将随
+        // 各自 Manager 完善后在此处补充，当前阶段保持骨架不扩散。
+    }
 }
+

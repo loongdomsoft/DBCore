@@ -163,3 +163,19 @@ DBCore for Laravel + Filament 是 DB 系列产品的共享基础设施层。
 - 若需求不明确，不要自行发明产品业务规则
 - 优先生成 skeleton 和增量修改
 - 重大重构前，先简要说明取舍与影响
+
+---
+当前处于第二阶段：
+目标不是继续横向铺新类，而是让骨架活起来。
+当前优先事项：
+1. 整理 DBCoreServiceProvider
+2. 完善 config/dbcore.php
+3. 建立 tests/TestCase.php
+4. 先跑通 package 基础测试基线
+5. 优先让 Setting / Plugin / Filesystem 具备最小可运行能力
+6. Auth 对接 Laravel Auth
+7. Permission 采用 Laravel Authorization + Spatie Permission + DBCore 适配层
+8. Admin 对接 Filament Panel / Navigation
+9. 新逻辑入口以 *Manager.php 为主，已有 *Service.php 维持 deprecated 状态，不再扩展
+
+后续请严格按以上约束协助我，不要偏离边界，不要引入业务模块，不要过度设计。
