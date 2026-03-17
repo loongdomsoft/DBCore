@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace DBCore\Setting;
 
 use DBCore\Contracts\SettingRepositoryInterface;
-use DBCore\Setting\DTOs\SettingItem;
 use DBCore\Setting\Exceptions\SettingNotFoundException;
-use DBCore\Setting\Repositories\DatabaseSettingRepository;
 
 /**
  * 配置模块管理器
@@ -29,6 +27,7 @@ use DBCore\Setting\Repositories\DatabaseSettingRepository;
  */
 class SettingManager
 {
+
     /**
      * 当前使用的配置存储 Repository 实例
      */
@@ -83,12 +82,13 @@ class SettingManager
     /**
      * 写入或更新指定键的配置值
      *
-     * @param string $key   配置键名
-     * @param mixed  $value 配置值
+     * @param string      $key   配置键名
+     * @param mixed       $value 配置值
+     * @param string|null $type  类型提示（预留扩展点）
      */
-    public function set(string $key, mixed $value): void
+    public function set(string $key, mixed $value, ?string $type = null): void
     {
-        $this->repository->set($key, $value);
+        $this->repository->set($key, $value, $type);
     }
 
     /**
@@ -119,36 +119,42 @@ class SettingManager
     /**
      * 删除指定键的配置项
      *
-     * 若底层 Repository 实现未提供 forget() 方法，
-     * 子类可重写此方法以实现自定义删除逻辑。
+     * 若键不存在，底层 Repository 应静默忽略。
      *
      * @param string $key 配置键名
      */
     public function forget(string $key): void
     {
-        // 仅 DatabaseSettingRepository 支持 forget()，动态分发调用
-        if ($this->repository instanceof DatabaseSettingRepository) {
-            $this->repository->forget($key);
-        }
+        $this->repository->forget($key);
+    }
+
+    /**
+     * 返回配置项快照，支持按键名前缀过滤
+     *
+     * 不传 $prefix 返回全量；传入前缀时只返回匹配条目。
+     * 返回格式为 "group.key" => value。
+     *
+     * @param  string|null         $prefix 键名前缀（可选）
+     * @return array<string, mixed>
+     */
+    public function all(?string $prefix = null): array
+    {
+        return $this->repository->all($prefix);
     }
 
     /**
      * 获取指定分组下的所有配置项
      *
-     * 返回 SettingItem 数组，适用于批量读取某模块的全部配置。
-     * 例如：getGroup('mail') 获取所有邮件相关配置。
+     * 贪心 all() 的按前缀过滤符语糖，返回 "group.key" => value 格式。
+     * 例如：getGroup('mail') 返回所有 "mail.*" 配置项。
      *
-     * @param  string        $group 分组标识
-     * @return list<SettingItem>
+     * @param  string              $group 分组标识
+     * @return array<string, mixed>
      */
     public function getGroup(string $group): array
     {
-        // 仅 DatabaseSettingRepository 支持分组查询
-        if ($this->repository instanceof DatabaseSettingRepository) {
-            return $this->repository->getGroup($group);
-        }
-
-        return [];
+        // 直接传递副算数为 "group." 前缀，由 Repository 层进行过滤
+        return $this->repository->all($group . '.');
     }
 
     /**
@@ -160,5 +166,16 @@ class SettingManager
     public function repository(): SettingRepositoryInterface
     {
         return $this->repository;
+    }
+
+    /**
+     * 清除持久化缓存和内存缓存
+     *
+     * 委派给 Repository 实现，清空请求内存缓存与 Laravel Cache 快照。
+     * 适用于测试坛置、部署后强制刷新等场景。
+     */
+    public function clearCache(): void
+    {
+        $this->repository->clearCache();
     }
 }

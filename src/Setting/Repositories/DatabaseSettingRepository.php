@@ -7,6 +7,7 @@ namespace DBCore\Setting\Repositories;
 use DBCore\Contracts\SettingRepositoryInterface;
 use DBCore\Setting\DTOs\SettingItem;
 use DBCore\Setting\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 基于数据库的配置存储实现
@@ -25,6 +26,11 @@ use DBCore\Setting\Models\Setting;
  *
  * 分组策略：
  * - 所有操作默认以 "group.key" 格式解析键名，group 缺省为 "general"
+ *
+ * Laravel Cache 集成策略（跨请求缓存）：
+ * - all() 方法的结果在 cache_enabled=true 时写入 Laravel Cache
+ * - set() / forget() 写库后同步清除 all() 缓存快照
+ * - 内存 $cache 数组仍负责请求内二级加速
  */
 class DatabaseSettingRepository implements SettingRepositoryInterface
 {
@@ -78,10 +84,11 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
      * 以 upsert 语义操作数据库（存在则更新，不存在则插入），
      * 写入完成后刷新内存缓存。
      *
-     * @param string $key   配置键名，建议格式 "group.key"
-     * @param mixed  $value 配置值，复杂类型将序列化后存储
+     * @param string      $key   配置键名，建议格式 "group.key"
+     * @param mixed       $value 配置值，复杂类型将序列化后存储
+     * @param string|null $type  类型提示（当前阶段忽略，预留扩展）
      */
-    public function set(string $key, mixed $value): void
+    public function set(string $key, mixed $value, ?string $type = null): void
     {
         [$group, $realKey] = $this->parseKey($key);
 
@@ -95,6 +102,11 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
 
         // 更新内存缓存，确保本请求周期内读取一致
         $this->cache[$key] = $value;
+
+        // 清除 all() 的跨请求缓存快照，保证数据一致性
+        if ($this->isCacheEnabled()) {
+            Cache::forget($this->getCacheKey());
+        }
     }
 
     /**
@@ -135,6 +147,11 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
 
         // 清除内存缓存
         unset($this->cache[$key]);
+
+        // 清除 all() 的跨请求缓存快照
+        if ($this->isCacheEnabled()) {
+            Cache::forget($this->getCacheKey());
+        }
     }
 
     /**
@@ -165,13 +182,90 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
     }
 
     /**
-     * 清空当前请求内存缓存
+     * 返回配置项快照，支持按键名前缀过滤
      *
-     * 适用于测试场景或需要强制重新读取数据库的场合。
+     * 当 cache_enabled=true 时，全量快照写入 Laravel Cache（TTL 1 小时）。
+     * 传入 $prefix 时对快照进行内存过滤，不单独缓存子集。
+     *
+     * @param  string|null         $prefix 键名前缀（可选），例如 "mail."
+     * @return array<string, mixed>
      */
-    public function flushCache(): void
+    public function all(?string $prefix = null): array
     {
+        if ($this->isCacheEnabled()) {
+            $snapshot = Cache::remember(
+                $this->getCacheKey(),
+                3600,
+                fn () => $this->loadAllFromDatabase()
+            );
+        } else {
+            $snapshot = $this->loadAllFromDatabase();
+        }
+
+        // 传入前缀时进行内存过滤，不额外缓存子集阻止缓存层复杂化
+        if ($prefix === null) {
+            return $snapshot;
+        }
+
+        return array_filter(
+            $snapshot,
+            static fn (string $key) => str_starts_with($key, $prefix),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+    /**
+     * 清除持久化缓存和内存缓存
+     *
+     * 同时清除请求内存 $cache 数组和 Laravel Cache 中的全量快照。
+     * 适用于测试坛置、部署后强制个刷等场景。
+     */
+    public function clearCache(): void
+    {
+        // 清空请求内存缓存
         $this->cache = [];
+
+        // 清除 Laravel Cache 中的全量快照（仅当已启用时执行）
+        if ($this->isCacheEnabled()) {
+            Cache::forget($this->getCacheKey());
+        }
+    }
+
+    /**
+     * 从数据库加载全部配置项，返回扁平 "group.key" => value 数组
+     *
+     * 此方法仅供 all() 内部调用，外部不应直接使用。
+     *
+     * @return array<string, mixed>
+     */
+    private function loadAllFromDatabase(): array
+    {
+        $records = Setting::query()->get();
+        $result  = [];
+
+        foreach ($records as $record) {
+            // 以 "group.key" 格式重组键名，与 get/set 保持一致
+            $compositeKey          = $record->group . '.' . $record->key;
+            $result[$compositeKey] = $this->unserializeValue($record->value);
+        }
+
+        return $result;
+    }
+
+    /**
+     * 判断是否启用 Laravel Cache 进行跨请求缓存
+     */
+    private function isCacheEnabled(): bool
+    {
+        return (bool) config('dbcore.setting.cache_enabled', false);
+    }
+
+    /**
+     * 返回 all() 缓存在 Laravel Cache 中使用的键名
+     */
+    private function getCacheKey(): string
+    {
+        return (string) config('dbcore.setting.cache_key', 'dbcore.settings');
     }
 
     /**
