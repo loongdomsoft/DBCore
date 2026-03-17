@@ -48,4 +48,33 @@ interface PluginInterface
      * 可在此处注册路由、菜单、权限点、事件监听等扩展点。
      */
     public function boot(): void;
+
+    /**
+     * 首次安装插件
+     *
+     * 执行插件所需的数据库迁移、默认配置写入、初始数据填充等操作。
+     * 每个插件生命周期中只应执行一次，由 PluginLifecycle 在安装流程中调用。
+     * 若插件无需执行任何安装逻辑，可提供空实现（参见 AbstractPlugin）。
+     */
+    public function install(): void;
+
+    /**
+     * 卸载插件
+     *
+     * 清理插件安装时写入的数据、配置及迁移结果。
+     * 此操作不可逆，执行前应确认已完成数据备份。
+     * 若插件无需执行任何卸载逻辑，可提供空实现（参见 AbstractPlugin）。
+     */
+    public function uninstall(): void;
+
+    /**
+     * 升级插件到当前版本
+     *
+     * 接收旧版本号，执行跨版本的增量迁移与配置更新。
+     * 调用时机由 PluginLifecycle 在检测到版本变更时触发。
+     * 若插件无需执行任何升级逻辑，可提供空实现（参见 AbstractPlugin）。
+     *
+     * @param string $fromVersion 升级前已安装的旧版本号（SemVer 格式，例如 "1.0.0"）
+     */
+    public function upgrade(string $fromVersion): void;
 }

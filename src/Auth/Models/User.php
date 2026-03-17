@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DBCore\Auth\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use DBCore\Auth\Contracts\AuthenticatableInterface;
 
 /**
@@ -22,13 +22,16 @@ use DBCore\Auth\Contracts\AuthenticatableInterface;
  * - updated_at     记录最后更新时间
  *
  * 设计说明：
- * - 实现 AuthenticatableInterface，使其可被 DBCore 认证系统识别
+ * - 继承 Illuminate\Foundation\Auth\User，原生满足 Laravel Guard 体系所需的
+ *   Authenticatable / Authorizable / CanResetPassword 契约，使 auth() 可正确识别本模型
+ * - 同时实现 AuthenticatableInterface，保持 DBCore Auth 适配层的类型约束
+ * - 显式覆写所有认证方法，提供明确 PHP 类型声明（trait 方法无显式返回类型）
  * - password 字段已加入 $hidden，确保模型序列化时不暴露哈希值
  * - 业务产品（DBShop、DBMall 等）可继承本模型并扩展业务字段，
- *   也可完全使用自己的用户模型并直接实现 AuthenticatableInterface
+ *   也可完全使用自己的用户模型并实现 AuthenticatableInterface
  * - 表名使用 core_ 前缀，遵循 DBCore 数据库命名规范
  */
-class User extends Model implements AuthenticatableInterface
+class User extends Authenticatable implements AuthenticatableInterface
 {
     /**
      * 数据表名称
@@ -111,14 +114,17 @@ class User extends Model implements AuthenticatableInterface
     }
 
     /**
-     * 设置"记住我" Token 值并持久化
+     * 设置"记住我" Token 值
+     *
+     * 仅更新内存属性，不主动调用 save()。
+     * Laravel SessionGuard 在调用本方法后会通过 updateRememberToken() 统一持久化，
+     * 避免 save() 被重复触发。
      *
      * @param string $value 新的 remember token
      */
     public function setRememberToken(string $value): void
     {
-        // 直接写入属性并保存，跳过 fillable 守护（remember_token 不在 fillable 中）
+        // 直接写入属性，跳过 fillable 守护（remember_token 不在 fillable 中）
         $this->attributes['remember_token'] = $value;
-        $this->save();
     }
 }

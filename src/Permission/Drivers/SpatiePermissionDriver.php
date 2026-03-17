@@ -19,13 +19,15 @@ use DBCore\Permission\Contracts\PermissionDriverInterface;
  * - 宿主应用已安装并配置 spatie/laravel-permission（迁移已执行）
  *
  * 降级策略：
+ * - 若 Spatie 包未安装（class_exists 检测失败），hasRole() 返回 false，
+ *   hasPermission() 回退至 Laravel Gate 检查，不会抛出异常。
  * - 若用户模型未含 Spatie trait（无 hasRole/hasPermissionTo 方法），
- *   hasRole() 返回 false，hasPermission() 回退至 Laravel Gate 检查，
- *   保证驱动在非 Spatie 环境下不会抛出异常。
+ *   行为与上述一致，双重保护。
  *
  * 安全说明：
  * - can() 统一走 Laravel Gate，兼容 Policy 体系并支持 Spatie 注册到 Gate 的权限点
  * - hasPermission() 数组参数含义：要求用户**同时拥有所有**列出的权限点
+ * - $spatieAvailable 在构造时一次性探测，作为"类不存在"层面的统一保护屏障
  */
 class SpatiePermissionDriver implements PermissionDriverInterface
 {
@@ -35,6 +37,15 @@ class SpatiePermissionDriver implements PermissionDriverInterface
     protected Gate $gate;
 
     /**
+     * 标记 spatie/laravel-permission 包是否在宿主环境中可用
+     *
+     * 构造时通过 class_exists() 探测 HasRoles 核心 trait 是否存在，
+     * 作为"Spatie 类不存在"层面的统一保护屏障，避免各方法内重复探测。
+     * 若为 false，所有 Spatie 相关调用均跳过，不会触发自动加载或类不存在错误。
+     */
+    protected bool $spatieAvailable;
+
+    /**
      * 构造 Spatie Permission 驱动实例
      *
      * @param Gate $gate Laravel Gate 契约实例，由 IoC 容器自动注入
@@ -42,6 +53,10 @@ class SpatiePermissionDriver implements PermissionDriverInterface
     public function __construct(Gate $gate)
     {
         $this->gate = $gate;
+
+        // 在构造阶段完成一次性包可用性探测，作为"类不存在"层面的保护入口
+        // 使用字符串传入 class_exists() 而非直接引用类名，避免触发自动加载错误
+        $this->spatieAvailable = class_exists('Spatie\Permission\Traits\HasRoles');
     }
 
     /**
@@ -74,8 +89,9 @@ class SpatiePermissionDriver implements PermissionDriverInterface
      */
     public function hasRole(Authenticatable $user, string|array $roles): bool
     {
-        // 检查用户模型是否 use Spatie HasRoles trait
-        if (! method_exists($user, 'hasRole')) {
+        // 第一层：Spatie 包类不存在（未安装）时直接返回 false，防止类不存在错误
+        // 第二层：包虽存在但用户模型未 use HasRoles trait 时同样安全返回 false
+        if (! $this->spatieAvailable || ! method_exists($user, 'hasRole')) {
             return false;
         }
 
@@ -107,7 +123,9 @@ class SpatiePermissionDriver implements PermissionDriverInterface
     {
         $permissions = (array) $permissions;
 
-        if (method_exists($user, 'hasPermissionTo')) {
+        // 第一层：Spatie 包类不存在（未安装）时，跳过 Spatie 路径，直接降级至 Gate
+        // 第二层：包虽存在但用户模型未 use HasPermissions trait 时同样走降级路径
+        if ($this->spatieAvailable && method_exists($user, 'hasPermissionTo')) {
             // Spatie 驱动路径：逐一检查，所有权限均需满足
             // 经 method_exists 确认后，转型为 object 调用避免 IDE 对 Authenticatable 接口的类型误报
             $model = $user;

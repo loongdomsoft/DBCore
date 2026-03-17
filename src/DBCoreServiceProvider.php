@@ -129,7 +129,11 @@ class DBCoreServiceProvider extends ServiceProvider
         $this->app->singleton(AuthManager::class);
 
         // PermissionDriverInterface -> SpatiePermissionDriver
-        // SpatiePermissionDriver 依赖 Illuminate\Contracts\Auth\Access\Gate，由容器自动注入
+        // 绑定层不在容器解析阶段抛出异常，以保证启动链不中断。
+        // 安全保护由 SpatiePermissionDriver 构造时的 $spatieAvailable 标志承载：
+        //   - Spatie 包可用 → 走 Spatie hasRole() / hasPermissionTo()
+        //   - Spatie 包未安装（class_exists 为 false）→ hasRole() 返回 false，
+        //     hasPermission() 回退至 Laravel Gate，不会触发"类不存在"错误
         // 宿主应用如需切换驱动，可在自身 ServiceProvider 中重新绑定此 Contract
         $this->app->singleton(
             PermissionDriverInterface::class,
@@ -222,16 +226,36 @@ class DBCoreServiceProvider extends ServiceProvider
     }
 
     /**
-     * 加载包 Migration 路径
+     * 按模块开关加载 Migration 文件
      *
-     * 执行 php artisan migrate 时自动包含 DBCore 提供的 Migration 文件。
-     * 宿主若已通过 dbcore-migrations 发布，此处加载不会与之冲突。
+     * 仅在对应模块启用（config('dbcore.modules.xxx') === true）时，
+     * 才将该模块的 migration 子目录注册到迁移器，防止禁用模块仍然建表。
+     *
+     * 目录约定：database/migrations/{module}/
+     * 当前映射：
+     *   setting → core_settings 表
+     *   plugin  → core_plugins  表
+     *   audit   → core_audit_logs 表
+     *
+     * 新增模块 migration 时，在 $modulePaths 中追加对应条目即可，
+     * 无需修改其他代码。
      */
     protected function bootMigrations(): void
     {
-        $this->loadMigrationsFrom(
-            __DIR__ . '/../database/migrations'
-        );
+        // 模块名 => migration 子目录路径映射
+        // 键名必须与 config('dbcore.modules.{key}') 保持一致
+        $modulePaths = [
+            'setting' => __DIR__ . '/../database/migrations/setting',
+            'plugin'  => __DIR__ . '/../database/migrations/plugin',
+            'audit'   => __DIR__ . '/../database/migrations/audit',
+        ];
+
+        foreach ($modulePaths as $module => $path) {
+            // 模块开关默认 true，宿主显式设为 false 时跳过该模块的建表迁移
+            if (config("dbcore.modules.{$module}", true)) {
+                $this->loadMigrationsFrom($path);
+            }
+        }
     }
 
     /**

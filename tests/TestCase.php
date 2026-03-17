@@ -90,9 +90,11 @@ abstract class TestCase extends OrchestraTestCase
      */
     protected function runPackageMigrations(): void
     {
-        // 加载包内 database/migrations 目录下的全部 Migration 并执行
-        $this->loadMigrationsFrom(
-            __DIR__ . '/../database/migrations'
-        );
+        // Orchestra Testbench 的 loadMigrationsFrom() 须逐条调用，不接受数组。
+        // 与 DBCoreServiceProvider::bootMigrations() 的子目录结构保持同步。
+        // 测试环境默认全模块启用，此处无条件加载全部模块子目录。
+        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations/setting');
+        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations/plugin');
+        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations/audit');
     }
 }

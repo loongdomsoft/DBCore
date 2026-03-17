@@ -8,6 +8,9 @@ use DBCore\Contracts\SettingRepositoryInterface;
 use DBCore\Filesystem\FilesystemManager;
 use DBCore\Plugin\PluginManager;
 use DBCore\Setting\SettingManager;
+use DBCore\Auth\AuthManager;
+use DBCore\Permission\PermissionManager;
+use DBCore\Admin\AdminManager;
 use DBCore\Tests\TestCase;
 
 /**
@@ -119,5 +122,84 @@ class SmokeTest extends TestCase
         $this->app->make(SettingManager::class);
         $this->app->make(PluginManager::class);
         $this->app->make(FilesystemManager::class);
+        $this->app->make(AuthManager::class);
+        $this->app->make(PermissionManager::class);
+        $this->app->make(AdminManager::class);
+    }
+
+    // -----------------------------------------------------------------------
+    // Auth / Permission / Admin 模块
+    // -----------------------------------------------------------------------
+
+    /**
+     * AuthManager 应可从容器中解析
+     *
+     * 验证 CurrentUserResolverInterface -> LaravelCurrentUserResolver 绑定
+     * 及 AuthManager 单例绑定均由 registerCoreBindings() 正确完成。
+     */
+    public function test_auth_manager_resolves(): void
+    {
+        $instance = $this->app->make(AuthManager::class);
+
+        $this->assertInstanceOf(AuthManager::class, $instance);
+    }
+
+    /**
+     * AuthManager 应以单例方式存在于容器中
+     */
+    public function test_auth_manager_is_singleton(): void
+    {
+        $first  = $this->app->make(AuthManager::class);
+        $second = $this->app->make(AuthManager::class);
+
+        $this->assertSame($first, $second);
+    }
+
+    /**
+     * PermissionManager 应可从容器中解析
+     *
+     * 验证 PermissionDriverInterface -> SpatiePermissionDriver 绑定
+     * 及 PermissionManager 单例绑定均由 registerCoreBindings() 正确完成。
+     */
+    public function test_permission_manager_resolves(): void
+    {
+        $instance = $this->app->make(PermissionManager::class);
+
+        $this->assertInstanceOf(PermissionManager::class, $instance);
+    }
+
+    /**
+     * PermissionManager 应以单例方式存在于容器中
+     */
+    public function test_permission_manager_is_singleton(): void
+    {
+        $first  = $this->app->make(PermissionManager::class);
+        $second = $this->app->make(PermissionManager::class);
+
+        $this->assertSame($first, $second);
+    }
+
+    /**
+     * AdminManager 应可从容器中解析
+     *
+     * 验证 PanelRegistry / NavigationRegistry / AdminManager 三个单例绑定
+     * 均由 registerCoreBindings() 正确完成，容器可递归自动注入依赖。
+     */
+    public function test_admin_manager_resolves(): void
+    {
+        $instance = $this->app->make(AdminManager::class);
+
+        $this->assertInstanceOf(AdminManager::class, $instance);
+    }
+
+    /**
+     * AdminManager 应以单例方式存在于容器中
+     */
+    public function test_admin_manager_is_singleton(): void
+    {
+        $first  = $this->app->make(AdminManager::class);
+        $second = $this->app->make(AdminManager::class);
+
+        $this->assertSame($first, $second);
     }
 }
