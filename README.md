@@ -106,6 +106,21 @@ API 当前收缩为后续可扩展的 API Foundation。
 
 ---
 
+## Implementation Strategy
+
+### 自研核心模块
+- Support
+- Setting
+- Plugin
+
+### 自有抽象层 + 外部底层适配模块
+- Filesystem -> Laravel Storage
+- Audit -> Database / Queue / Log Channel
+- Notification -> Laravel Notification / Custom Channels
+- Auth -> Laravel Auth
+- Permission -> Laravel Authorization + Spatie Permission
+- Admin -> Filament
+
 ## License
 
 Commercial / Private
