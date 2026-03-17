@@ -19,6 +19,12 @@ use DBCore\Permission\Contracts\PermissionDriverInterface;
 use DBCore\Admin\AdminManager;
 use DBCore\Admin\PanelRegistry;
 use DBCore\Admin\NavigationRegistry;
+use DBCore\Audit\AuditManager;
+use DBCore\Audit\Loggers\DatabaseAuditLogger;
+use DBCore\Contracts\AuditLoggerInterface;
+use DBCore\Notification\NotificationManager;
+use DBCore\Notification\Channels\DatabaseNotificationChannel;
+use DBCore\Contracts\NotificationChannelInterface;
 
 /**
  * DBCore 核心服务提供者
@@ -147,11 +153,31 @@ class DBCoreServiceProvider extends ServiceProvider
      * 注册第二阶段各模块绑定骨架
      *
      * Auth / Permission / Admin 模块绑定已迁移至 registerCoreBindings()。
-     * 此方法预留用于后续 Audit / Notification 等模块按需补充。
+     * Audit / Notification 模块绑定在此处维护。
      */
     protected function registerModuleBindings(): void
     {
-        // 预留：Audit、Notification 等模块绑定按需在此处补充
+        // AuditLoggerInterface -> DatabaseAuditLogger（数据库审计驱动）
+        // 宿主如需切换审计通道，可在自身 ServiceProvider 中重新绑定此 Contract
+        $this->app->singleton(
+            AuditLoggerInterface::class,
+            DatabaseAuditLogger::class
+        );
+
+        // AuditManager 单例：构造函数只含可选参数，容器自动解析
+        // 默认通道须在 bootModules() 阶段通过 addLogger() 注入
+        $this->app->singleton(AuditManager::class);
+
+        // NotificationChannelInterface -> DatabaseNotificationChannel（站内通知频道）
+        // 宿主如需切换默认频道，可在自身 ServiceProvider 中重新绑定此 Contract
+        $this->app->singleton(
+            NotificationChannelInterface::class,
+            DatabaseNotificationChannel::class
+        );
+
+        // NotificationManager 单例：构造函数只含可选参数，容器自动解析
+        // 默认频道须在 bootModules() 阶段通过 addChannel() 注入
+        $this->app->singleton(NotificationManager::class);
     }
 
     // -----------------------------------------------------------------------
