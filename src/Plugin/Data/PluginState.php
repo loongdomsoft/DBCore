@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Data;
 
-use DBCore\Plugin\Enums\PluginStatus;
-
 /**
  * 插件运行状态数据对象
  *
  * 承载插件在持久化存储（数据库）中的状态记录。
- * 与 PluginManifest（文件系统发现元数据）分离，各自职责明确：
- * - PluginManifest：插件"是什么"（标识、版本、依赖、入口类）
+ * 与 PluginManifest（声明元数据）职责分离：
+ * - PluginManifest：插件"是什么"（名称、版本、依赖、Provider 列表）
  * - PluginState：插件"处于什么状态"（安装状态、时间戳、额外数据）
  *
  * 设计原则：
  * - 轻量不可变值对象，所有属性只读
+ * - status 使用字符串存储，对应 PluginStatus enum 的 backing value
  * - 时间字段使用字符串（ISO 8601 格式），避免引入日期抽象复杂度
  * - withStatus() 派生新实例，符合不可变设计
  */
@@ -24,20 +23,20 @@ class PluginState
     /**
      * 构造插件状态实例
      *
-     * @param string               $name        插件唯一标识符，对应 PluginManifest::$identifier
-     * @param PluginStatus         $status      当前状态
+     * @param string               $name        插件唯一名称，对应 PluginManifest::$name
+     * @param string               $status      当前状态字符串，建议使用 PluginStatus 枚举的 value
      * @param string|null          $version     已安装的版本号
      * @param string|null          $installedAt 安装时间（ISO 8601 格式，如 2026-03-18T00:00:00+00:00）
      * @param string|null          $enabledAt   最近一次启用时间
      * @param array<string, mixed> $extra       扩展字段，用于透传额外状态数据
      */
     public function __construct(
-        protected readonly string       $name,
-        protected readonly PluginStatus $status,
-        protected readonly ?string      $version     = null,
-        protected readonly ?string      $installedAt = null,
-        protected readonly ?string      $enabledAt   = null,
-        protected readonly array        $extra       = [],
+        protected readonly string  $name,
+        protected readonly string  $status,
+        protected readonly ?string $version     = null,
+        protected readonly ?string $installedAt = null,
+        protected readonly ?string $enabledAt   = null,
+        protected readonly array   $extra       = [],
     ) {}
 
     /**
@@ -49,12 +48,9 @@ class PluginState
      */
     public static function fromArray(array $data): static
     {
-        // 无法解析的状态默认为 Installed，防止脏数据导致空指针
-        $status = PluginStatus::tryFrom((string) ($data['status'] ?? '')) ?? PluginStatus::Installed;
-
         return new static(
             name:        (string) ($data['name'] ?? ''),
-            status:      $status,
+            status:      (string) ($data['status'] ?? 'installed'),
             version:     isset($data['version']) ? (string) $data['version'] : null,
             installedAt: isset($data['installed_at']) ? (string) $data['installed_at'] : null,
             enabledAt:   isset($data['enabled_at']) ? (string) $data['enabled_at'] : null,
@@ -74,14 +70,6 @@ class PluginState
      * 返回当前状态标识字符串
      */
     public function getStatus(): string
-    {
-        return $this->status->value;
-    }
-
-    /**
-     * 返回当前状态枚举实例
-     */
-    public function getStatusEnum(): PluginStatus
     {
         return $this->status;
     }
@@ -121,17 +109,13 @@ class PluginState
     }
 
     /**
-     * 判断插件是否处于已安装（含已启用、已禁用）状态
+     * 判断插件是否处于已安装状态
      *
-     * Installed / Enabled / Disabled 均视为"安装过"，Uninstalled 不是。
+     * installed 与 enabled 状态均视为"安装过"。
      */
     public function isInstalled(): bool
     {
-        return in_array($this->status, [
-            PluginStatus::Installed,
-            PluginStatus::Enabled,
-            PluginStatus::Disabled,
-        ], strict: true);
+        return in_array($this->status, ['installed', 'enabled'], strict: true);
     }
 
     /**
@@ -139,15 +123,17 @@ class PluginState
      */
     public function isEnabled(): bool
     {
-        return $this->status === PluginStatus::Enabled;
+        return $this->status === 'enabled';
     }
 
     /**
-     * 派生一个携带新状态的 PluginState 副本
+     * 派生一个携带新状态字符串的 PluginState 副本
      *
      * 原实例保持不变，遵循不可变值对象设计。
+     *
+     * @param string $status 新状态，建议使用 PluginStatus 枚举的 value
      */
-    public function withStatus(PluginStatus $status): static
+    public function withStatus(string $status): static
     {
         return new static(
             name:        $this->name,
@@ -168,7 +154,7 @@ class PluginState
     {
         return [
             'name'         => $this->name,
-            'status'       => $this->status->value,
+            'status'       => $this->status,
             'version'      => $this->version,
             'installed_at' => $this->installedAt,
             'enabled_at'   => $this->enabledAt,
