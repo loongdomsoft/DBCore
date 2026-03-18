@@ -158,29 +158,50 @@ class DBCoreServiceProvider extends ServiceProvider
      *
      * Auth / Permission / Admin 模块绑定已迁移至 registerCoreBindings()。
      * Audit / Notification 模块绑定在此处维护。
+     *
+     * AuditLoggerInterface 和 NotificationChannelInterface 均使用闭包延迟绑定，
+     * 确保在容器首次解析时读取已完全合并（含宿主覆盖）的配置值。
      */
     protected function registerModuleBindings(): void
     {
-        // AuditLoggerInterface -> DatabaseAuditLogger（数据库审计驱动）
-        // 宿主如需切换审计通道，可在自身 ServiceProvider 中重新绑定此 Contract
+        // AuditLoggerInterface：根据 config('dbcore.audit.driver') 动态选择驱动实现
+        // 当前支持 'database'；新增驱动时在 $map 中追加，无需修改其他代码
+        // 宿主如需完全替换驱动，可在自身 ServiceProvider 中重新绑定此 Contract
         $this->app->singleton(
             AuditLoggerInterface::class,
-            DatabaseAuditLogger::class
+            function ($app) {
+                $map = [
+                    'database' => DatabaseAuditLogger::class,
+                ];
+                $driver = config('dbcore.audit.driver', 'database');
+                $loggerClass = $map[$driver] ?? DatabaseAuditLogger::class;
+
+                return $app->make($loggerClass);
+            }
         );
 
         // AuditManager 单例：构造函数只含可选参数，容器自动解析
-        // 默认通道须在 bootModules() 阶段通过 addLogger() 注入
+        // 默认 Logger 在 bootModules() 阶段通过 addLogger() 注入
         $this->app->singleton(AuditManager::class);
 
-        // NotificationChannelInterface -> DatabaseNotificationChannel（站内通知频道）
-        // 宿主如需切换默认频道，可在自身 ServiceProvider 中重新绑定此 Contract
+        // NotificationChannelInterface：根据 config('dbcore.notification.default_channel') 动态选择频道实现
+        // 当前支持 'database'；新增频道时在 $map 中追加，无需修改其他代码
+        // 宿主如需完全替换频道，可在自身 ServiceProvider 中重新绑定此 Contract
         $this->app->singleton(
             NotificationChannelInterface::class,
-            DatabaseNotificationChannel::class
+            function ($app) {
+                $map = [
+                    'database' => DatabaseNotificationChannel::class,
+                ];
+                $channel = config('dbcore.notification.default_channel', 'database');
+                $channelClass = $map[$channel] ?? DatabaseNotificationChannel::class;
+
+                return $app->make($channelClass);
+            }
         );
 
         // NotificationManager 单例：构造函数只含可选参数，容器自动解析
-        // 默认频道须在 bootModules() 阶段通过 addChannel() 注入
+        // 默认 Channel 在 bootModules() 阶段通过 addChannel() 注入
         $this->app->singleton(NotificationManager::class);
     }
 
@@ -233,9 +254,9 @@ class DBCoreServiceProvider extends ServiceProvider
      *
      * 目录约定：database/migrations/{module}/
      * 当前映射：
-     *   setting → core_settings 表
-     *   plugin  → core_plugins  表
-     *   audit   → core_audit_logs 表
+     *   setting → dbcore_settings 表
+     *   plugin  → dbcore_plugins  表
+     *   audit   → dbcore_audit_logs 表
      *
      * 新增模块 migration 时，在 $modulePaths 中追加对应条目即可，
      * 无需修改其他代码。
@@ -285,8 +306,23 @@ class DBCoreServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
         }
 
-        // 其余模块（Setting / Plugin / Filesystem 等）的 boot 协调将随
-        // 各自 Manager 完善后在此处补充，当前阶段保持骨架不扩散。
+        // 审计模块启用时，将已绑定的默认 Logger 注入 AuditManager
+        // addLogger() 签名：(AuditLoggerInterface $logger, string $channel = 'database')
+        if (config('dbcore.modules.audit', true)) {
+            $this->app->make(AuditManager::class)->addLogger(
+                $this->app->make(AuditLoggerInterface::class),
+                config('dbcore.audit.driver', 'database')
+            );
+        }
+
+        // 通知模块启用时，将已绑定的默认 Channel 注入 NotificationManager
+        // addChannel() 签名：(NotificationChannelInterface $channel, string $name)
+        if (config('dbcore.modules.notification', true)) {
+            $this->app->make(NotificationManager::class)->addChannel(
+                $this->app->make(NotificationChannelInterface::class),
+                config('dbcore.notification.default_channel', 'database')
+            );
+        }
     }
 }
 

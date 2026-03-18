@@ -30,8 +30,8 @@ return [
     | 全局总开关
     |--------------------------------------------------------------------------
     |
-    | false 时 DBCoreServiceProvider 将跳过所有模块的注册与引导，
-    | 适用于需要在特定环境下完全禁用 DBCore 的场景。
+    | 全局总开关预留，当前 DBCoreServiceProvider 尚未实现跳过逻辑。
+    | TODO: Provider 层实现 enabled = false 时跳过所有模块注册与引导。
     |
     */
 
@@ -83,15 +83,16 @@ return [
     |--------------------------------------------------------------------------
     |
     | driver        存储驱动，当前支持 'database'，后续可扩展 'file'。
-    | table         存储设置项的数据表名，对应 Migration 中的 core_settings。
-    | cache_enabled 是否启用一级缓存（内存 + Laravel Cache 双层）。
-    | cache_key     Laravel Cache 中缓存设置项的前缀键名。
+    | table         存储设置项的数据表名，对应 Migration 中的 dbcore_settings。
+    | cache_enabled 缓存开关预留，当前 DatabaseSettingRepository 无缓存层实现。
+    |               TODO: 实现内存 + Laravel Cache 双层缓存后启用此开关联动。
+    | cache_key     Laravel Cache 缓存键前缀，TODO: 缓存实现后生效。
     |
     */
 
     'setting' => [
         'driver'        => env('DBCORE_SETTING_DRIVER', 'database'),
-        'table'         => 'core_settings',
+        'table'         => 'dbcore_settings',
         'cache_enabled' => env('DBCORE_SETTING_CACHE', true),
         'cache_key'     => env('DBCORE_SETTING_CACHE_KEY', 'dbcore.settings'),
     ],

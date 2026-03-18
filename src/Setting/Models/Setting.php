@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * 系统配置 Eloquent 模型
  *
- * 映射 core_settings 数据表，代表一条系统级键值配置记录。
+ * 映射 dbcore_settings 数据表，代表一条系统级键值配置记录。
  * 表结构由 2026_03_17_000001_create_core_settings_table 迁移定义。
  *
  * 字段说明：
