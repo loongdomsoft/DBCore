@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace DBCore\Support\Contexts;
 
+use DBCore\Support\Contracts\ContextInterface;
+
 /**
  * 应用上下文值对象
  *
@@ -17,7 +19,7 @@ namespace DBCore\Support\Contexts;
  * - 只封装与应用自身相关的基础上下文，不承载业务域信息
  * - 保持只读，所有属性通过构造函数一次性注入
  */
-class AppContext
+class AppContext implements ContextInterface
 {
     /**
      * 构造应用上下文实例
