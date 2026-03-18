@@ -1,6 +1,6 @@
 # 模块协作关系
 
-本文档说明 DBCore 第三阶段第一批三个模块（Support / Plugin / Setting）的职责分工、  
+本文档说明 DBCore 第三阶段第一批与第二批模块（Support / Plugin / Setting / Audit / Notification / Filesystem / Admin）的职责分工、  
 依赖关系和协作方式，帮助后续开发者理解模块间的边界。
 
 ---
@@ -8,27 +8,39 @@
 ## 一、模块依赖关系
 
 ```
-┌──────────────────────────────────────────────────┐
-│                    宿主系统                        │
-│          (DBShop / DBMall / DBErp)                │
-└──────────┬──────────────────┬────────────────────┘
-           │                  │
-     ┌─────▼─────┐     ┌─────▼─────┐
-     │  Plugin   │     │  Setting  │
-     │  模块     │     │  模块     │
-     └─────┬─────┘     └─────┬─────┘
-           │                  │
-           └────────┬─────────┘
-              ┌─────▼─────┐
-              │  Support  │
-              │  模块     │
-              └───────────┘
+┌────────────────────────────────────────────────────────────┐
+│                       宿主系统                               │
+│              (DBShop / DBMall / DBErp)                      │
+└──┬──────┬──────┬──────┬──────────────────────────────────┘
+   │      │      │      │
+   ▼      ▼      ▼      ▼
+Admin  Audit  Notification  Filesystem
+   │      │      │
+   └──────┴──────┴──────────────────┐
+                                    │
+                         ┌──────────▼──────────┐
+                         │  Plugin   │ Setting  │
+                         └──────────┬──────────┘
+                                    │
+                              ┌─────▼─────┐
+                              │  Support  │
+                              └───────────┘
 ```
 
-- **Support** 是底层公共基线，不依赖 Plugin 和 Setting
-- **Plugin** 依赖 Support（使用 `OperationResult`、`LifecycleInterface`）
-- **Setting** 依赖 Support（使用 `OperationResult`）
-- **Plugin 与 Setting 互不直接依赖**，仅通过 Support 层建立间接关联
+**依赖层级（从底到顶）**：
+
+| 层级 | 模块 | 依赖 |
+|------|------|------|
+| L0 | Support | 无 |
+| L1 | Plugin、Setting | Support |
+| L2 | Audit、Notification、Filesystem | Support（`OperationResult`）|
+| L3 | Admin | Support + 可选协作 Plugin / Setting / Audit / Notification |
+| L4 | 宿主系统 | 所有 DBCore 模块 |
+
+**关键规则**：
+- L2 模块（Audit / Notification / Filesystem）互不依赖
+- Admin（L3）通过 Provider 接口与 L1/L2 协作，不直接 import 其实现类
+- Plugin 与 Setting 互不直接依赖
 
 ---
 

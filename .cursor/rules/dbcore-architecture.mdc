@@ -1,0 +1,50 @@
+---
+description: DBCore 核心架构规范 - 模块边界、分层规则、命名约定
+alwaysApply: true
+---
+
+# DBCore 架构规范
+
+DBCore 是 DBShop / DBMall / DBErp 的共享基础设施层，基于 Laravel + Filament + Plugin System。
+
+## 允许的核心模块
+
+Support / Admin / Auth / Permission / Plugin / Setting / Filesystem / Audit / Notification
+
+## 严禁放入 DBCore 的内容
+
+catalog / order / cart / payment / promotion / merchant / settlement / inventory / procurement / finance / CRM 业务逻辑
+
+## 分层规则
+
+- Controller / Filament Resource：保持轻量，只负责 UI 层
+- 业务逻辑：放在 Manager 中（入口以 `*Manager.php` 为主）
+- 注册逻辑：放在 Registrar 或 ServiceProvider
+- 安装/卸载/升级：放在 Installer 或 Upgrader
+- 数据访问：隔离在 Repository 或 query class
+- 跨 package 扩展点：优先使用 Contracts / Events / Listeners
+
+## 命名约定
+
+- PHP 类名：StudlyCase
+- 方法名/属性名：camelCase
+- 数据表名：snake_case，DBCore 自有表使用 `core_` 前缀
+- 权限标识：`core.resource.action`
+- 路由命名：`admin.core.resource.action`
+- 配置键：`core.group.key`
+- 命名空间统一为 `DBCore\`
+
+## 数据库规则
+
+- 金额字段使用 decimal，禁止 float
+- 状态字段优先使用常量或 enum
+- migration 必须支持回滚
+- 外键和常用查询字段要加索引
+
+## 安全规则
+
+- 禁止硬编码 secrets / tokens / credentials
+- 禁止跳过 authorization 检查
+- 文件上传必须校验类型、权限、访问策略
+- 避免拼接原始 SQL
+- 日志中不记录敏感信息
