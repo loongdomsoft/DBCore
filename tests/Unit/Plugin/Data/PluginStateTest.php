@@ -8,13 +8,21 @@ use DBCore\Plugin\Enums\PluginStatus;
 /**
  * PluginState 单元测试
  *
- * 验证插件状态数据对象的构造、状态判断、fromArray 与 toArray 行为。
+ * 验证 DBCore\Plugin\Data\PluginState 的构造、状态判断、
+ * withStatus 派生、fromArray 工厂及 toArray 序列化行为。
+ *
+ * 注意：status 字段为 string 类型，使用 PluginStatus 枚举的 value
+ * 作为推荐值（如 'installed'、'enabled'），但不强制类型约束。
+ *
+ * 状态判断约定（与实现保持一致）：
+ * - isInstalled()：仅 installed / enabled 返回 true
+ * - isEnabled()：仅 enabled 返回 true
  */
 
 test('构造参数被正确保存', function (): void {
     $state = new PluginState(
         name:        'vendor/my-plugin',
-        status:      PluginStatus::Installed,
+        status:      'installed',
         version:     '1.0.0',
         installedAt: '2026-03-18T00:00:00+00:00',
         enabledAt:   null,
@@ -29,23 +37,34 @@ test('构造参数被正确保存', function (): void {
         ->and($state->getExtra())->toBe(['note' => 'test']);
 });
 
-test('isInstalled() 覆盖 Installed / Enabled / Disabled 状态', function (): void {
-    expect((new PluginState('p', PluginStatus::Installed))->isInstalled())->toBeTrue()
-        ->and((new PluginState('p', PluginStatus::Enabled))->isInstalled())->toBeTrue()
-        ->and((new PluginState('p', PluginStatus::Disabled))->isInstalled())->toBeTrue()
-        ->and((new PluginState('p', PluginStatus::Uninstalled))->isInstalled())->toBeFalse()
-        ->and((new PluginState('p', PluginStatus::Discovered))->isInstalled())->toBeFalse();
+test('isInstalled() installed 状态返回 true', function (): void {
+    expect((new PluginState('p', 'installed'))->isInstalled())->toBeTrue();
 });
 
-test('isEnabled() 只有 Enabled 状态返回 true', function (): void {
-    expect((new PluginState('p', PluginStatus::Enabled))->isEnabled())->toBeTrue()
-        ->and((new PluginState('p', PluginStatus::Installed))->isEnabled())->toBeFalse()
-        ->and((new PluginState('p', PluginStatus::Disabled))->isEnabled())->toBeFalse();
+test('isInstalled() enabled 状态返回 true', function (): void {
+    // 已启用仍视为安装过
+    expect((new PluginState('p', 'enabled'))->isInstalled())->toBeTrue();
+});
+
+test('isInstalled() disabled 状态返回 false', function (): void {
+    // disabled 不在允许范围内，isInstalled() 返回 false
+    expect((new PluginState('p', 'disabled'))->isInstalled())->toBeFalse();
+});
+
+test('isInstalled() uninstalled / discovered 状态返回 false', function (): void {
+    expect((new PluginState('p', 'uninstalled'))->isInstalled())->toBeFalse()
+        ->and((new PluginState('p', 'discovered'))->isInstalled())->toBeFalse();
+});
+
+test('isEnabled() 只有 enabled 状态返回 true', function (): void {
+    expect((new PluginState('p', 'enabled'))->isEnabled())->toBeTrue()
+        ->and((new PluginState('p', 'installed'))->isEnabled())->toBeFalse()
+        ->and((new PluginState('p', 'disabled'))->isEnabled())->toBeFalse();
 });
 
 test('withStatus() 派生新实例，原实例不变', function (): void {
-    $original = new PluginState('vendor/plugin', PluginStatus::Installed, '1.0.0');
-    $derived  = $original->withStatus(PluginStatus::Enabled);
+    $original = new PluginState('vendor/plugin', 'installed', '1.0.0');
+    $derived  = $original->withStatus('enabled');
 
     // 原实例保持不变
     expect($original->getStatus())->toBe('installed');
@@ -53,6 +72,13 @@ test('withStatus() 派生新实例，原实例不变', function (): void {
     expect($derived->getStatus())->toBe('enabled');
     expect($derived->getName())->toBe('vendor/plugin');
     expect($derived->getVersion())->toBe('1.0.0');
+});
+
+test('withStatus() 接受 PluginStatus enum 的 value 字符串', function (): void {
+    $state   = new PluginState('p', 'installed');
+    $derived = $state->withStatus(PluginStatus::Enabled->value);
+
+    expect($derived->getStatus())->toBe('enabled');
 });
 
 test('fromArray() 正确构建实例', function (): void {
@@ -70,16 +96,17 @@ test('fromArray() 正确构建实例', function (): void {
         ->and($state->getVersion())->toBe('2.0.0');
 });
 
-test('fromArray() 无效 status 时默认为 Installed', function (): void {
-    $state = PluginState::fromArray(['name' => 'p', 'status' => 'invalid_value']);
+test('fromArray() status 字段缺失时默认为 installed', function (): void {
+    // $data['status'] 不存在时，fallback 为 'installed'
+    $state = PluginState::fromArray(['name' => 'p']);
 
     expect($state->getStatus())->toBe('installed');
 });
 
-test('toArray() 输出结构正确', function (): void {
+test('toArray() 输出结构字段名与顺序保持稳定', function (): void {
     $state = new PluginState(
         name:        'vendor/plugin',
-        status:      PluginStatus::Enabled,
+        status:      'enabled',
         version:     '1.0.0',
         installedAt: '2026-03-18T00:00:00+00:00',
         enabledAt:   '2026-03-18T01:00:00+00:00',

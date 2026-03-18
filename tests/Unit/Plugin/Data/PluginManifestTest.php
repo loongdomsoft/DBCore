@@ -2,106 +2,99 @@
 
 declare(strict_types=1);
 
-use DBCore\Plugin\Enums\PluginStatus;
-use DBCore\Plugin\PluginManifest;
+use DBCore\Plugin\Data\PluginManifest;
 
 /**
- * PluginManifest 单元测试
+ * PluginManifest Data 层单元测试
  *
- * 验证插件清单数据对象的构造、fromArray、toArray 与状态派生行为。
- * PluginManifest 为仓库已有文件，本测试仅补充第三阶段关注的核心断言。
+ * 验证 DBCore\Plugin\Data\PluginManifest 的构造、getter、
+ * fromArray 工厂及 toArray 序列化行为。
+ *
+ * 测试边界：
+ * - 仅覆盖数据对象本身，不涉及 Manager 或持久化层
+ * - toArray 结构与文档约定保持一致，字段名冻结
  */
 
-test('构造参数被正确保存', function (): void {
+test('构造参数被正确保存并可通过 getter 取出', function (): void {
     $manifest = new PluginManifest(
-        identifier:   'vendor/my-plugin',
-        name:         '我的插件',
-        version:      '1.0.0',
+        name:         'vendor/my-plugin',
+        version:      '2.0.0',
         description:  '测试插件',
-        author:       'DBCore',
-        entryClass:   'MyPlugin\\MyPluginProvider',
         dependencies: ['vendor/dep-a'],
-        status:       PluginStatus::Installed,
-        extra:        ['min_core' => '3.0.0'],
+        providers:    ['MyPlugin\\MyPluginProvider'],
+        metadata:     ['min_core' => '3.0.0'],
     );
 
-    expect($manifest->identifier)->toBe('vendor/my-plugin')
-        ->and($manifest->name)->toBe('我的插件')
-        ->and($manifest->version)->toBe('1.0.0')
-        ->and($manifest->description)->toBe('测试插件')
-        ->and($manifest->author)->toBe('DBCore')
-        ->and($manifest->entryClass)->toBe('MyPlugin\\MyPluginProvider')
-        ->and($manifest->dependencies)->toBe(['vendor/dep-a'])
-        ->and($manifest->status)->toBe(PluginStatus::Installed)
-        ->and($manifest->extra)->toBe(['min_core' => '3.0.0']);
+    expect($manifest->getName())->toBe('vendor/my-plugin')
+        ->and($manifest->getVersion())->toBe('2.0.0')
+        ->and($manifest->getDescription())->toBe('测试插件')
+        ->and($manifest->getDependencies())->toBe(['vendor/dep-a'])
+        ->and($manifest->getProviders())->toBe(['MyPlugin\\MyPluginProvider'])
+        ->and($manifest->getMetadata())->toBe(['min_core' => '3.0.0']);
 });
 
-test('isActive() 仅 Enabled 状态返回 true', function (): void {
-    $enabled  = new PluginManifest('p', 'P', '1.0.0', '', '', '', [], PluginStatus::Enabled);
-    $disabled = new PluginManifest('p', 'P', '1.0.0', '', '', '', [], PluginStatus::Disabled);
+test('未传可选参数时使用默认值', function (): void {
+    $manifest = new PluginManifest(name: 'vendor/plugin');
 
-    expect($enabled->isActive())->toBeTrue()
-        ->and($disabled->isActive())->toBeFalse();
+    expect($manifest->getVersion())->toBe('1.0.0')
+        ->and($manifest->getDescription())->toBe('')
+        ->and($manifest->getDependencies())->toBe([])
+        ->and($manifest->getProviders())->toBe([])
+        ->and($manifest->getMetadata())->toBe([]);
 });
 
-test('hasDependencies() 有依赖时返回 true', function (): void {
-    $withDep    = new PluginManifest('p', 'P', '1.0.0', '', '', '', ['vendor/dep']);
-    $withoutDep = new PluginManifest('p', 'P', '1.0.0', '', '', '');
+test('hasDependencies() 有依赖时返回 true，无依赖返回 false', function (): void {
+    $withDep    = new PluginManifest('vendor/plugin', '1.0.0', '', ['vendor/dep']);
+    $withoutDep = new PluginManifest('vendor/plugin');
 
     expect($withDep->hasDependencies())->toBeTrue()
         ->and($withoutDep->hasDependencies())->toBeFalse();
 });
 
-test('withStatus() 派生新实例，原实例不变', function (): void {
-    $original = new PluginManifest('p', 'P', '1.0.0', '', '', '', [], PluginStatus::Installed);
-    $derived  = $original->withStatus(PluginStatus::Enabled);
-
-    expect($original->status)->toBe(PluginStatus::Installed);
-    expect($derived->status)->toBe(PluginStatus::Enabled);
-    expect($derived->identifier)->toBe('p');
-});
-
 test('fromArray() 正确构建实例', function (): void {
     $manifest = PluginManifest::fromArray([
-        'identifier'   => 'vendor/plugin',
-        'name'         => '插件名',
+        'name'         => 'vendor/plugin',
         'version'      => '2.0.0',
         'description'  => '描述',
-        'author'       => '作者',
-        'entry_class'  => 'Entry\\Class',
         'dependencies' => ['vendor/core'],
-        'status'       => 'enabled',
-        'extra'        => [],
+        'providers'    => ['Provider\\Class'],
+        'metadata'     => ['key' => 'value'],
     ]);
 
-    expect($manifest->identifier)->toBe('vendor/plugin')
-        ->and($manifest->version)->toBe('2.0.0')
-        ->and($manifest->status)->toBe(PluginStatus::Enabled)
-        ->and($manifest->dependencies)->toBe(['vendor/core']);
+    expect($manifest->getName())->toBe('vendor/plugin')
+        ->and($manifest->getVersion())->toBe('2.0.0')
+        ->and($manifest->getDescription())->toBe('描述')
+        ->and($manifest->getDependencies())->toBe(['vendor/core'])
+        ->and($manifest->getProviders())->toBe(['Provider\\Class'])
+        ->and($manifest->getMetadata())->toBe(['key' => 'value']);
 });
 
-test('toArray() 输出结构正确', function (): void {
+test('fromArray() 字段缺失时使用默认值', function (): void {
+    $manifest = PluginManifest::fromArray(['name' => 'vendor/plugin']);
+
+    expect($manifest->getVersion())->toBe('1.0.0')
+        ->and($manifest->getDescription())->toBe('')
+        ->and($manifest->getDependencies())->toBe([])
+        ->and($manifest->getProviders())->toBe([])
+        ->and($manifest->getMetadata())->toBe([]);
+});
+
+test('toArray() 输出结构字段名与顺序保持稳定', function (): void {
     $manifest = new PluginManifest(
-        identifier:   'vendor/plugin',
-        name:         '插件',
+        name:         'vendor/plugin',
         version:      '1.0.0',
-        description:  '',
-        author:       '',
-        entryClass:   'Entry',
-        dependencies: [],
-        status:       PluginStatus::Installed,
-        extra:        [],
+        description:  '描述',
+        dependencies: ['vendor/dep'],
+        providers:    ['Provider\\Class'],
+        metadata:     ['min_core' => '3.0.0'],
     );
 
     expect($manifest->toArray())->toBe([
-        'identifier'   => 'vendor/plugin',
-        'name'         => '插件',
+        'name'         => 'vendor/plugin',
         'version'      => '1.0.0',
-        'description'  => '',
-        'author'       => '',
-        'entry_class'  => 'Entry',
-        'dependencies' => [],
-        'status'       => 'installed',
-        'extra'        => [],
+        'description'  => '描述',
+        'dependencies' => ['vendor/dep'],
+        'providers'    => ['Provider\\Class'],
+        'metadata'     => ['min_core' => '3.0.0'],
     ]);
 });
