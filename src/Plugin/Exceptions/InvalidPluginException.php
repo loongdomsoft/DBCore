@@ -4,23 +4,15 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Exceptions;
 
-use RuntimeException;
-
 /**
  * 无效插件异常
  *
  * 当插件入口类不符合 PluginInterface 契约、元数据缺失必填字段，
  * 或插件包结构不合规时抛出本异常。
  *
- * 常见触发场景：
- * - 插件入口类未实现 PluginInterface
- * - PluginManifest 的 identifier 或 version 为空
- * - 插件目录缺少必要的 manifest.json / composer.json
- *
- * 继承 RuntimeException，属于非受检异常，
- * 框架可统一捕获并以 500 响应返回给管理后台。
+ * 继承 PluginException，属于插件异常树的一部分。
  */
-class InvalidPluginException extends RuntimeException
+class InvalidPluginException extends PluginException
 {
     /**
      * 关联的插件标识符（若已解析到）

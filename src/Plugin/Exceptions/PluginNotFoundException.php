@@ -4,21 +4,15 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Exceptions;
 
-use RuntimeException;
-
 /**
  * 插件未找到异常
  *
  * 当操作（启用、禁用、卸载、获取信息等）所目标插件
  * 在注册表中不存在时抛出本异常。
  *
- * 常见触发场景：
- * - 调用 PluginManager::enable() / disable() / uninstall() 时插件未注册
- * - 根据标识符查询插件清单时不存在
- *
- * 继承 RuntimeException，属于非受检异常。
+ * 继承 PluginException，属于插件异常树的一部分。
  */
-class PluginNotFoundException extends RuntimeException
+class PluginNotFoundException extends PluginException
 {
     /**
      * 未找到的插件标识符

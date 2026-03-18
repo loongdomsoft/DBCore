@@ -4,20 +4,14 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Exceptions;
 
-use RuntimeException;
-
 /**
  * 插件已存在异常
  *
  * 当尝试注册或安装一个在注册表中已存在相同标识符的插件时抛出本异常。
  *
- * 常见触发场景：
- * - 重复调用 PluginRegistry::register() 注册同一插件
- * - 插件安装时发现 core_plugins 表中已存在相同 identifier 记录
- *
- * 继承 RuntimeException，属于非受检异常。
+ * 继承 PluginException，属于插件异常树的一部分。
  */
-class PluginAlreadyExistsException extends RuntimeException
+class PluginAlreadyExistsException extends PluginException
 {
     /**
      * 已存在的插件标识符

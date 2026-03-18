@@ -9,12 +9,15 @@ namespace DBCore\Plugin\Enums;
  *
  * 描述插件在 DBCore 插件系统中的生命周期状态。
  * 状态流转方向：
- *   (未安装) → Installed → Enabled ↔ Disabled → Uninstalled
+ *   (文件系统) → Discovered → Installed → Enabled ↔ Disabled → Uninstalled
  *
  * 状态值与 core_plugins 表的 status 字段保持一致。
  */
 enum PluginStatus: string
 {
+    /** 插件已被文件系统扫描发现，尚未安装（无持久化记录）*/
+    case Discovered = 'discovered';
+
     /** 插件已安装但尚未启用 */
     case Installed = 'installed';
 
@@ -41,6 +44,7 @@ enum PluginStatus: string
     public function label(): string
     {
         return match ($this) {
+            self::Discovered  => '已发现',
             self::Installed   => '已安装',
             self::Enabled     => '已启用',
             self::Disabled    => '已禁用',
