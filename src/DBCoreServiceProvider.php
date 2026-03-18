@@ -10,6 +10,14 @@ use DBCore\Setting\SettingManager;
 use DBCore\Setting\Repositories\DatabaseSettingRepository;
 use DBCore\Plugin\PluginManager;
 use DBCore\Filesystem\FilesystemManager;
+use DBCore\Filesystem\Managers\FilesystemManager as FilesystemManagerV2;
+use DBCore\Filesystem\Contracts\FilesystemManagerInterface;
+use DBCore\Filesystem\Contracts\PathGeneratorInterface;
+use DBCore\Filesystem\Contracts\FileLocatorInterface;
+use DBCore\Filesystem\Contracts\FileUrlResolverInterface;
+use DBCore\Filesystem\Support\DefaultPathGenerator;
+use DBCore\Filesystem\Support\DefaultFileLocator;
+use DBCore\Filesystem\Support\DefaultFileUrlResolver;
 use DBCore\Auth\AuthManager;
 use DBCore\Auth\LaravelCurrentUserResolver;
 use DBCore\Auth\Contracts\CurrentUserResolverInterface;
@@ -17,6 +25,8 @@ use DBCore\Permission\PermissionManager;
 use DBCore\Permission\Drivers\SpatiePermissionDriver;
 use DBCore\Permission\Contracts\PermissionDriverInterface;
 use DBCore\Admin\AdminManager;
+use DBCore\Admin\Managers\AdminManager as AdminManagerV2;
+use DBCore\Admin\Contracts\AdminManagerInterface;
 use DBCore\Admin\PanelRegistry;
 use DBCore\Admin\NavigationRegistry;
 use DBCore\Support\SupportManager;
@@ -29,6 +39,9 @@ use DBCore\Audit\Contracts\AuditRepositoryInterface;
 use DBCore\Contracts\AuditLoggerInterface;
 use DBCore\Notification\NotificationManager;
 use DBCore\Notification\Channels\DatabaseNotificationChannel;
+use DBCore\Notification\Channels\ArrayNotificationChannel;
+use DBCore\Notification\Managers\NotificationManager as NotificationManagerV2;
+use DBCore\Notification\Contracts\NotificationManagerInterface;
 use DBCore\Contracts\NotificationChannelInterface;
 use DBCore\Setting\Contracts\SettingManagerInterface as SettingDefinitionManagerInterface;
 use DBCore\Setting\Contracts\SettingRepositoryInterface as ScopedSettingRepositoryInterface;
@@ -157,6 +170,13 @@ class DBCoreServiceProvider extends ServiceProvider
         // FilesystemManager 单例：构造函数依赖 Application，由容器自动注入
         $this->app->singleton(FilesystemManager::class);
 
+        // 第三阶段第二批：文件路径、定位、URL 解析基础设施
+        $this->app->singleton(PathGeneratorInterface::class, DefaultPathGenerator::class);
+        $this->app->singleton(FileLocatorInterface::class, DefaultFileLocator::class);
+        $this->app->singleton(FileUrlResolverInterface::class, DefaultFileUrlResolver::class);
+        $this->app->singleton(FilesystemManagerV2::class);
+        $this->app->singleton(FilesystemManagerInterface::class, FilesystemManagerV2::class);
+
         // CurrentUserResolverInterface -> LaravelCurrentUserResolver
         // LaravelCurrentUserResolver 依赖 \Illuminate\Auth\AuthManager，由容器自动注入
         $this->app->singleton(
@@ -190,6 +210,10 @@ class DBCoreServiceProvider extends ServiceProvider
 
         // AdminManager 单例：Admin 模块统一入口，依赖 PanelRegistry + NavigationRegistry，由容器自动注入
         $this->app->singleton(AdminManager::class);
+
+        // 第三阶段第二批：后台基础设施注册中心（Provider 模式）
+        $this->app->singleton(AdminManagerV2::class);
+        $this->app->singleton(AdminManagerInterface::class, AdminManagerV2::class);
     }
 
     /**
@@ -250,6 +274,15 @@ class DBCoreServiceProvider extends ServiceProvider
         // NotificationManager 单例：构造函数只含可选参数，容器自动解析
         // 默认 Channel 在 bootModules() 阶段通过 addChannel() 注入
         $this->app->singleton(NotificationManager::class);
+
+        // 第三阶段第二批：通知统一出口（OperationResult 模式）
+        $this->app->singleton(NotificationManagerV2::class);
+        $this->app->singleton(NotificationManagerInterface::class, function ($app) {
+            $manager = $app->make(NotificationManagerV2::class);
+            // 默认注册 array 渠道，便于测试与无数据库场景
+            $manager->registerChannel(new ArrayNotificationChannel());
+            return $manager;
+        });
     }
 
     // -----------------------------------------------------------------------
