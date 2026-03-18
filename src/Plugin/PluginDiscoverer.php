@@ -67,16 +67,23 @@ class PluginDiscoverer
     /**
      * 执行插件发现，返回发现到的插件清单集合
      *
-     * 当前骨架阶段返回空数组，具体扫描逻辑将在后续迭代实现：
-     * - 遍历 $this->paths，读取每个插件目录下的 manifest.json
-     * - 构建 PluginManifest 实例，默认状态为 Installed
-     * - 跳过无效或不合规的插件目录，记录警告日志
+     * 【第三阶段后置能力，当前不可用】
+     *
+     * 第二阶段 MVP 中，插件发现职责由 PluginManager::scan() 通过
+     * PluginManifestReader 直接完成，本方法暂不接入任何调用链。
+     *
+     * 第三阶段接入条件（满足其一再实现）：
+     * - 需要支持 Composer 包自动发现（extra.dbcore.plugins）
+     * - 需要支持多来源发现结果合并
+     * - 需要发现结果缓存能力
+     *
+     * 接入时需同步更新 PluginManager::scan() 或新增调用入口。
      *
      * @return list<PluginManifest>
      */
     public function discover(): array
     {
-        // 骨架阶段：暂不实现扫描逻辑，由后续迭代补充
+        // 第三阶段后置：当前返回空数组，不参与任何扫描链路
         return [];
     }
 

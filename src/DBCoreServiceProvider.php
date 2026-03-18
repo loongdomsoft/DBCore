@@ -19,6 +19,7 @@ use DBCore\Permission\Contracts\PermissionDriverInterface;
 use DBCore\Admin\AdminManager;
 use DBCore\Admin\PanelRegistry;
 use DBCore\Admin\NavigationRegistry;
+use DBCore\Support\SupportManager;
 use DBCore\Audit\AuditManager;
 use DBCore\Audit\Loggers\DatabaseAuditLogger;
 use DBCore\Contracts\AuditLoggerInterface;
@@ -54,6 +55,12 @@ class DBCoreServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->registerConfig();
+
+        // 总开关关闭时跳过所有模块绑定，宿主可通过 DBCORE_ENABLED=false 完全禁用包
+        if (config('dbcore.enabled', true) === false) {
+            return;
+        }
+
         $this->registerCoreBindings();
         $this->registerModuleBindings();
     }
@@ -66,6 +73,11 @@ class DBCoreServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // 总开关关闭时同步跳过引导，避免 bootModules() 解析未绑定的 Manager
+        if (config('dbcore.enabled', true) === false) {
+            return;
+        }
+
         $this->bootPublishing();
         $this->bootMigrations();
         $this->bootModules();
@@ -101,6 +113,9 @@ class DBCoreServiceProvider extends ServiceProvider
      */
     protected function registerCoreBindings(): void
     {
+        // SupportManager 单例：提供应用上下文与模块清单管理能力
+        $this->app->singleton(SupportManager::class);
+
         // SettingRepositoryInterface -> DatabaseSettingRepository（数据库驱动）
         // 宿主如需切换存储驱动，可在自身 ServiceProvider 中重新绑定此 Contract
         $this->app->singleton(
