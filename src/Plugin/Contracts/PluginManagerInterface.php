@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Contracts;
 
+use DBCore\Plugin\Data\PluginManifest;
 use DBCore\Plugin\Data\PluginState;
-use DBCore\Plugin\PluginManifest;
 use DBCore\Support\Results\OperationResult;
 
 /**

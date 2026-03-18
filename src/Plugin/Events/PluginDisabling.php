@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace DBCore\Plugin\Events;
 
+use DBCore\Plugin\Data\PluginManifest;
 use DBCore\Plugin\Data\PluginState;
-use DBCore\Plugin\PluginManifest;
 
 /**
  * 插件禁用前事件
@@ -15,13 +15,39 @@ use DBCore\Plugin\PluginManifest;
 class PluginDisabling
 {
     /**
-     * @param PluginManifest       $manifest 目标插件的 Manifest 信息
-     * @param PluginState          $state    禁用前的当前持久化状态
-     * @param array<string, mixed> $payload  本次操作的附加参数
+     * @param PluginManifest       $plugin  目标插件的 Manifest 信息
+     * @param PluginState|null     $state   禁用前的当前持久化状态
+     * @param array<string, mixed> $payload 本次操作的附加参数
      */
     public function __construct(
-        public readonly PluginManifest $manifest,
-        public readonly PluginState    $state,
+        public readonly PluginManifest $plugin,
+        public readonly ?PluginState   $state   = null,
         public readonly array          $payload = [],
     ) {}
+
+    /**
+     * 返回目标插件的 Manifest 信息
+     */
+    public function getPlugin(): PluginManifest
+    {
+        return $this->plugin;
+    }
+
+    /**
+     * 返回禁用前的当前持久化状态
+     */
+    public function getState(): ?PluginState
+    {
+        return $this->state;
+    }
+
+    /**
+     * 返回本次操作的附加参数
+     *
+     * @return array<string, mixed>
+     */
+    public function getPayload(): array
+    {
+        return $this->payload;
+    }
 }

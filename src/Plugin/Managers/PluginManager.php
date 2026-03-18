@@ -16,7 +16,7 @@ use DBCore\Plugin\Events\PluginInstalled;
 use DBCore\Plugin\Events\PluginInstalling;
 use DBCore\Plugin\Events\PluginUninstalled;
 use DBCore\Plugin\Events\PluginUninstalling;
-use DBCore\Plugin\PluginManifest;
+use DBCore\Plugin\Data\PluginManifest;
 use DBCore\Plugin\PluginRegistry;
 use DBCore\Support\Results\OperationResult;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -154,8 +154,8 @@ class PluginManager implements PluginManagerInterface
         // 构建初始安装状态并持久化
         $newState = new PluginState(
             name:        $plugin,
-            status:      PluginStatus::Installed,
-            version:     $manifest->version,
+            status:      PluginStatus::Installed->value,
+            version:     $manifest->getVersion(),
             installedAt: now()->toIso8601String(),
         );
         $savedState = $this->repository->save($newState);
@@ -208,11 +208,10 @@ class PluginManager implements PluginManagerInterface
 
         $this->dispatch(new PluginEnabling($manifest, $state, $payload));
 
-        $newState = $state->withStatus(PluginStatus::Enabled);
-        // 记录本次启用时间
+        // 记录本次启用时间，构建新的 enabled 状态
         $newState = new PluginState(
             name:        $plugin,
-            status:      PluginStatus::Enabled,
+            status:      PluginStatus::Enabled->value,
             version:     $state->getVersion(),
             installedAt: $state->getInstalledAt(),
             enabledAt:   now()->toIso8601String(),
@@ -254,7 +253,7 @@ class PluginManager implements PluginManagerInterface
 
         $this->dispatch(new PluginDisabling($manifest, $state, $payload));
 
-        $savedState = $this->repository->save($state->withStatus(PluginStatus::Disabled));
+        $savedState = $this->repository->save($state->withStatus(PluginStatus::Disabled->value));
 
         $this->dispatch(new PluginDisabled($manifest, $savedState, $payload));
 
@@ -298,7 +297,7 @@ class PluginManager implements PluginManagerInterface
 
         $this->repository->delete($plugin);
 
-        $this->dispatch(new PluginUninstalled($manifest, $payload));
+        $this->dispatch(new PluginUninstalled($manifest, $state, $payload));
 
         return OperationResult::success("插件 [{$plugin}] 已卸载。");
     }
@@ -321,7 +320,7 @@ class PluginManager implements PluginManagerInterface
 
         $missing = [];
 
-        foreach ($manifest->dependencies as $dep) {
+        foreach ($manifest->getDependencies() as $dep) {
             // 依赖必须被发现，且已安装
             if ($this->find($dep) === null || ! $this->isInstalled($dep)) {
                 $missing[] = $dep;
