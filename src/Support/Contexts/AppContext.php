@@ -9,68 +9,45 @@ use DBCore\Support\Contracts\ContextInterface;
 /**
  * 应用上下文值对象
  *
- * 承载当前应用实例的基础上下文信息，包括应用名称、运行环境、
- * 调试开关等只读元数据。
- *
- * AppContext 是一个不可变（immutable）值对象，创建后不允许外部修改其状态。
- * 实例通常由 SupportManager 在应用引导阶段构建并注入 IoC 容器。
+ * 承载宿主应用的基础上下文信息，包括应用名称、运行环境、
+ * 调试开关及可扩展的额外字段。
  *
  * 设计原则：
- * - 只封装与应用自身相关的基础上下文，不承载业务域信息
- * - 保持只读，所有属性通过构造函数一次性注入
+ * - 轻量不可变（immutable）值对象，创建后不允许外部修改
+ * - 不注入 Laravel Application 实例，不包含业务逻辑
+ * - extra 字段用于透传扩展上下文，避免频繁修改构造签名
  */
 class AppContext implements ContextInterface
 {
     /**
      * 构造应用上下文实例
      *
-     * @param string $name    应用名称，对应 config('app.name')
-     * @param string $env     运行环境标识，如 production、local、testing
-     * @param bool   $debug   是否开启调试模式
-     * @param string $locale  当前应用语言区域，如 zh_CN、en
-     * @param string $version DBCore 当前版本号
+     * @param string               $appName     应用名称
+     * @param string               $environment 运行环境标识，如 production、local、testing
+     * @param bool                 $debug       是否开启调试模式
+     * @param array<string, mixed> $extra       可扩展的额外上下文字段
      */
     public function __construct(
-        protected readonly string $name,
-        protected readonly string $env,
-        protected readonly bool   $debug,
-        protected readonly string $locale,
-        protected readonly string $version,
+        protected readonly string $appName,
+        protected readonly string $environment = 'production',
+        protected readonly bool   $debug = false,
+        protected readonly array  $extra = [],
     ) {}
-
-    /**
-     * 从 Laravel 应用容器中读取配置，构建 AppContext 实例
-     *
-     * 这是推荐的工厂方法，避免调用方手动读取各项配置值。
-     *
-     * @param  \Illuminate\Contracts\Foundation\Application $app
-     * @return static
-     */
-    public static function fromApp(\Illuminate\Contracts\Foundation\Application $app): static
-    {
-        return new static(
-            name:    (string) $app['config']->get('app.name', 'DBCore'),
-            env:     (string) $app->environment(),
-            debug:   (bool)   $app['config']->get('app.debug', false),
-            locale:  (string) $app->getLocale(),
-            version: (string) $app['config']->get('dbcore.version', '1.0.0'),
-        );
-    }
 
     /**
      * 返回应用名称
      */
-    public function name(): string
+    public function getAppName(): string
     {
-        return $this->name;
+        return $this->appName;
     }
 
     /**
      * 返回当前运行环境标识
      */
-    public function env(): string
+    public function getEnvironment(): string
     {
-        return $this->env;
+        return $this->environment;
     }
 
     /**
@@ -82,43 +59,21 @@ class AppContext implements ContextInterface
     }
 
     /**
+     * 返回额外上下文字段
+     *
+     * @return array<string, mixed>
+     */
+    public function getExtra(): array
+    {
+        return $this->extra;
+    }
+
+    /**
      * 判断当前是否运行在生产环境
      */
     public function isProduction(): bool
     {
         return $this->env === 'production';
-    }
-
-    /**
-     * 判断当前是否运行在本地开发环境
-     */
-    public function isLocal(): bool
-    {
-        return $this->env === 'local';
-    }
-
-    /**
-     * 判断当前是否运行在测试环境
-     */
-    public function isTesting(): bool
-    {
-        return $this->env === 'testing';
-    }
-
-    /**
-     * 返回当前应用语言区域
-     */
-    public function locale(): string
-    {
-        return $this->locale;
-    }
-
-    /**
-     * 返回 DBCore 当前版本号
-     */
-    public function version(): string
-    {
-        return $this->version;
     }
 
     /**
@@ -131,11 +86,10 @@ class AppContext implements ContextInterface
     public function toArray(): array
     {
         return [
-            'name'    => $this->name,
-            'env'     => $this->env,
-            'debug'   => $this->debug,
-            'locale'  => $this->locale,
-            'version' => $this->version,
+            'appName'     => $this->appName,
+            'environment' => $this->environment,
+            'debug'       => $this->debug,
+            'extra'       => $this->extra,
         ];
     }
 }
