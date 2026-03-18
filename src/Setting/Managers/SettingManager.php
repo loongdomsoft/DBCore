@@ -44,6 +44,13 @@ use DBCore\Support\Results\OperationResult;
 class SettingManager implements SettingManagerInterface
 {
     /**
+     * 已注册的设置定义提供者列表
+     *
+     * @var SettingDefinitionProviderInterface[]
+     */
+    protected array $providers = [];
+
+    /**
      * 已注册的设置项定义，以 key 为索引
      *
      * @var array<string, SettingDefinition>
@@ -97,6 +104,9 @@ class SettingManager implements SettingManagerInterface
      */
     public function registerProvider(SettingDefinitionProviderInterface $provider): void
     {
+        // 记录 provider 引用，便于后续调试与内省
+        $this->providers[] = $provider;
+
         // 先聚合分组（分组 code 重复时后注册覆盖，分组本身无状态冲突风险）
         foreach ($provider->getGroups() as $group) {
             $this->groups[$group->getCode()] = $group;
