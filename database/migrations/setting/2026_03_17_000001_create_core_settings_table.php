@@ -17,7 +17,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('dbcore_settings', function (Blueprint $table) {
+        Schema::create('core_settings', function (Blueprint $table) {
             $table->id();
             // 配置键，全局唯一标识符，建议使用 "group.key" 格式（如 "mail.driver"）
             $table->string('key', 191)->unique();
@@ -34,6 +34,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('dbcore_settings');
+        Schema::dropIfExists('core_settings');
     }
 };

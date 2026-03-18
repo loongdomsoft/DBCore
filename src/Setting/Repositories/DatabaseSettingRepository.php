@@ -10,7 +10,7 @@ use DBCore\Setting\Models\Setting;
 /**
  * 基于数据库的系统配置存储实现
  *
- * 实现 SettingRepositoryInterface，以 dbcore_settings 数据表
+ * 实现 SettingRepositoryInterface，以 core_settings 数据表
  * 作为配置项的持久化后端，通过 Setting Eloquent 模型进行读写。
  *
  * 职责边界：

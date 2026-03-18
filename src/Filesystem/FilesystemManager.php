@@ -125,18 +125,26 @@ class FilesystemManager
     /**
      * 向默认磁盘的指定路径写入内容
      *
-     * 支持字符串与 resource stream 两种形式，$options 透传至底层 Laravel Storage，
-     * 可用于设置可见性（'visibility' => 'public'）、Content-Type 等磁盘级元数据。
+     * - 当 $contents 为字符串时，优先经由驱动注册表（Registry）路由，
+     *   确保自定义驱动（OSS、S3 等）生效，行为与 get() / exists() / delete() 一致。
+     * - 当 $contents 为 resource stream 时，字符串 API 无法满足，
+     *   直接委托 Laravel 原生 Storage，保留 stream 写入与 $options 透传能力。
      *
      * @param  string            $path     目标文件路径（相对于磁盘根目录）
      * @param  string|resource   $contents 文件内容，支持字符串或可读 resource stream
-     * @param  array<string,mixed> $options Laravel Storage put() 选项，如 visibility、mimetype 等
+     * @param  array<string,mixed> $options Laravel Storage put() 选项，如 visibility、mimetype 等；
+     *                                      仅在 $contents 为 resource 时生效
      * @return bool                         写入成功返回 true
      */
     public function put(string $path, mixed $contents, array $options = []): bool
     {
-        // 直接委托底层 Laravel Storage，原生支持 mixed $contents 与 $options，
-        // 绕过 FileStorageInterface 的 string 限制以保留完整透传能力
+        // 字符串内容：经驱动注册表路由，确保自定义驱动生效
+        if (is_string($contents)) {
+            return $this->disk()->put($path, $contents);
+        }
+
+        // resource stream：FileStorageInterface 不支持 stream，
+        // 降级至 Laravel 原生 Storage 以保留完整透传能力
         return $this->app->make('filesystem')
             ->disk($this->defaultDisk)
             ->put($path, $contents, $options);

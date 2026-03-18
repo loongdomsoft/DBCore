@@ -92,7 +92,7 @@ return [
 
     'setting' => [
         'driver'        => env('DBCORE_SETTING_DRIVER', 'database'),
-        'table'         => 'dbcore_settings',
+        'table'         => 'core_settings',
         'cache_enabled' => env('DBCORE_SETTING_CACHE', true),
         'cache_key'     => env('DBCORE_SETTING_CACHE_KEY', 'dbcore.settings'),
     ],

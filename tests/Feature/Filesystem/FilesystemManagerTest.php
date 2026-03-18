@@ -187,4 +187,25 @@ class FilesystemManagerTest extends TestCase
         $this->assertFalse($this->manager->exists($path));
         $this->assertNull($this->manager->get($path));
     }
+
+    // -----------------------------------------------------------------------
+    // url()
+    // -----------------------------------------------------------------------
+
+    /**
+     * put() 写入后 url() 应返回非空字符串
+     *
+     * fake 磁盘的 url() 返回相对路径形式的字符串；
+     * 此处只断言返回值不为空、包含文件名，不对具体 URL 格式做假设。
+     */
+    public function test_url_returns_non_empty_string_after_put(): void
+    {
+        $this->manager->put('avatar.png', 'image-data');
+
+        $url = $this->manager->url('avatar.png');
+
+        $this->assertIsString($url);
+        $this->assertNotEmpty($url);
+        $this->assertStringContainsString('avatar.png', $url);
+    }
 }

@@ -254,8 +254,8 @@ class DBCoreServiceProvider extends ServiceProvider
      *
      * 目录约定：database/migrations/{module}/
      * 当前映射：
-     *   setting → dbcore_settings 表
-     *   plugin  → dbcore_plugins  表
+     *   setting → core_settings 表
+     *   plugin  → core_plugins  表
      *   audit   → dbcore_audit_logs 表
      *
      * 新增模块 migration 时，在 $modulePaths 中追加对应条目即可，

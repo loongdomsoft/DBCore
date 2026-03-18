@@ -12,7 +12,7 @@ use DBCore\Tests\TestCase;
  * DatabaseSettingRepository 集成测试
  *
  * 直接测试 Repository 层的数据库持久化能力，验证：
- * - CRUD 操作是否真实写入 dbcore_settings 表
+ * - CRUD 操作是否真实写入 core_settings 表
  * - type 自动推断与反序列化是否正确
  * - has / forget / all 的数据库行为
  *
@@ -214,7 +214,7 @@ class DatabaseSettingRepositoryTest extends TestCase
         $this->repo->set('temp.key', 'value');
         $this->repo->forget('temp.key');
 
-        $this->assertDatabaseMissing('dbcore_settings', ['key' => 'temp.key']);
+        $this->assertDatabaseMissing('core_settings', ['key' => 'temp.key']);
     }
 
     /**
