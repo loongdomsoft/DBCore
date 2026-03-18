@@ -22,6 +22,10 @@ use DBCore\Admin\NavigationRegistry;
 use DBCore\Support\SupportManager;
 use DBCore\Audit\AuditManager;
 use DBCore\Audit\Loggers\DatabaseAuditLogger;
+use DBCore\Audit\Managers\AuditManager as AuditManagerV2;
+use DBCore\Audit\Repositories\DatabaseAuditRepository;
+use DBCore\Audit\Contracts\AuditManagerInterface;
+use DBCore\Audit\Contracts\AuditRepositoryInterface;
 use DBCore\Contracts\AuditLoggerInterface;
 use DBCore\Notification\NotificationManager;
 use DBCore\Notification\Channels\DatabaseNotificationChannel;
@@ -218,6 +222,14 @@ class DBCoreServiceProvider extends ServiceProvider
         // AuditManager 单例：构造函数只含可选参数，容器自动解析
         // 默认 Logger 在 bootModules() 阶段通过 addLogger() 注入
         $this->app->singleton(AuditManager::class);
+
+        // 第三阶段第二批：审计统一出口（Repository 模式）
+        $this->app->singleton(
+            AuditRepositoryInterface::class,
+            DatabaseAuditRepository::class
+        );
+        $this->app->singleton(AuditManagerV2::class);
+        $this->app->singleton(AuditManagerInterface::class, AuditManagerV2::class);
 
         // NotificationChannelInterface：根据 config('dbcore.notification.default_channel') 动态选择频道实现
         // 当前支持 'database'；新增频道时在 $map 中追加，无需修改其他代码

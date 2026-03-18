@@ -1,0 +1,110 @@
+当前项目：DBCore for Laravel + Filament
+
+当前阶段：
+第三阶段第二批正式启动
+
+当前只处理模块：
+- Audit
+- Notification
+- Filesystem
+- Admin
+
+不要扩散到：
+- Auth
+- Permission
+- Support
+- Plugin
+- Setting
+- 任何商城、订单、库存、财务、商户、ERP 业务域模块
+
+已知前提：
+- 第一阶段已完成
+- 第二阶段已完成并收口
+- 第三阶段第一批（Support / Plugin / Setting）已完成验收并形成稳定基线
+- 当前仓库已有第三阶段第一批公共契约、结果对象、上下文对象、异常基线
+- 当前仓库已有 Plugin 生命周期管理能力
+- 当前仓库已有 Setting 定义驱动能力
+
+项目定位：
+DBCore 是 DBShop（单商户商城）、DBMall（多商户平台）、DBErp（ERP系统）的共享核心基础设施层。
+统一技术路线：Laravel + Filament + Plugin System。
+
+边界约束：
+- DBCore 只做共享基础设施，不承载商品、订单、库存、财务、结算、商户、ERP 业务域逻辑
+- Payment 不纳入 DBCore 核心
+- API 当前只保留为后续可扩展的 API Foundation
+- Filament 只用于后台基础设施，不用于具体业务后台
+
+开发规范：
+- 按 Laravel package 风格开发
+- 命名空间统一为 DBCore\\
+- PHP 文件默认带中文类注释、方法注释、必要中文行内注释
+- 强调接口化、契约化、模块化、可扩展设计
+- 优先让代码可运行、可测试、可扩展
+- 新逻辑入口以 *Manager.php 为主
+- 不再恢复已删除的 *Service.php 占位骨架
+- 不再恢复已删除的废弃代理文件
+- 避免横向铺大量空骨架类
+- 输出内容应适合直接投喂 GitHub Copilot 并落地到当前仓库
+
+第二批总目标：
+请正式进入第三阶段第二批，围绕以下目标推进：
+
+1. Audit：建立平台统一审计出口
+2. Notification：建立平台统一通知出口
+3. Filesystem：建立平台文件路径、定位、URL 解析基础设施
+4. Admin：建立后台基础设施注册中心，为 Plugin / Setting / Audit / Notification 提供最小后台接入能力
+
+第二批不要做的事：
+- 不要回退去重搭骨架
+- 不要重复第一批已完成能力
+- 不要把 Filament 扩展成业务后台框架
+- 不要写商城/ERP具体业务页面
+- 不要提前做复杂 UI
+- 不要一次性铺大量未来未用到的空类
+- 不要把模块 Manager 和 Repository、Data、Event、Contract 职责混在一起
+- 不要重新引入 *Service.php 风格
+
+请按“当前仓库可直接开始编码”的标准输出，并严格按以下结构组织：
+
+一、第二批总目标拆解
+请分别说明 Audit / Notification / Filesystem / Admin 在第二批中的职责边界、目标和依赖关系。
+
+二、第二批模块优先级与实施顺序
+请给出推荐顺序，并说明原因。
+推荐至少明确：
+- 哪个模块先做
+- 哪个模块依赖哪个模块
+- 为什么这样排
+
+三、每个模块需要新增/修改的文件清单
+请按模块分别列出建议新增/修改的具体文件路径。
+要求：
+- 只列当前步骤真正需要落地的文件
+- 不要泛滥生成未来空类
+
+四、每个文件职责说明
+请逐个说明这些文件的职责。
+
+五、关键接口与 Manager 方法签名建议
+请分别给出 Audit / Notification / Filesystem / Admin 的关键 Contract 和 Manager 方法建议。
+
+六、测试清单
+请按模块分别列出第二批最少应补齐的 Unit / Feature 测试。
+
+七、风险点与避免事项
+请分别指出第二批容易跑偏的地方，例如：
+- Audit 记录内容失控
+- Notification 渠道抽象过度
+- Filesystem 变成 Laravel facade 包装
+- Admin 变成业务后台框架
+
+八、commit 拆分建议
+请给出第二批建议的提交顺序与英文 commit message。
+
+九、进一步要求
+在输出完第二批总拆解后，请继续给出“第二批第一步建议”，要求：
+- 先聚焦 Audit 模块
+- 直接给出 Audit 模块的详细落地清单
+- 输出内容必须适合我继续粘贴给 Copilot 分步执行
+- 不要泛泛而谈
