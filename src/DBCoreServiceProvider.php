@@ -26,6 +26,10 @@ use DBCore\Contracts\AuditLoggerInterface;
 use DBCore\Notification\NotificationManager;
 use DBCore\Notification\Channels\DatabaseNotificationChannel;
 use DBCore\Contracts\NotificationChannelInterface;
+use DBCore\Setting\Contracts\SettingManagerInterface as SettingDefinitionManagerInterface;
+use DBCore\Setting\Contracts\SettingRepositoryInterface as ScopedSettingRepositoryInterface;
+use DBCore\Setting\Managers\SettingManager as DefinitionSettingManager;
+use DBCore\Setting\Repositories\ScopedSettingRepository;
 
 /**
  * DBCore 核心服务提供者
@@ -123,8 +127,24 @@ class DBCoreServiceProvider extends ServiceProvider
             DatabaseSettingRepository::class
         );
 
+        // 第三阶段 Setting 定义系统仓储绑定（作用域感知）
+        // 通过 ScopedSettingRepository 适配旧仓储，避免当前轮次改动数据库结构。
+        $this->app->singleton(
+            ScopedSettingRepositoryInterface::class,
+            function ($app) {
+                return new ScopedSettingRepository(
+                    $app->make(SettingRepositoryInterface::class)
+                );
+            }
+        );
+
         // SettingManager 单例：构造函数通过 IoC 容器自动注入 SettingRepositoryInterface
         $this->app->singleton(SettingManager::class);
+
+        // 第三阶段 Setting 定义系统 Manager 绑定
+        // 对外暴露 Contract，供宿主系统按接口依赖注入。
+        $this->app->singleton(DefinitionSettingManager::class);
+        $this->app->singleton(SettingDefinitionManagerInterface::class, DefinitionSettingManager::class);
 
         // PluginManager 单例：构造函数依赖 PluginRegistry / PluginLifecycle，
         // IoC 容器会自动递归解析，无需在此手动 new
