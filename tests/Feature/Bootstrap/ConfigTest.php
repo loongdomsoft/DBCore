@@ -83,6 +83,7 @@ class ConfigTest extends TestCase
         $this->assertArrayHasKey('table', $setting);
         $this->assertArrayHasKey('cache_enabled', $setting);
         $this->assertArrayHasKey('cache_key', $setting);
+        $this->assertArrayHasKey('cache_ttl', $setting);
     }
 
     /**

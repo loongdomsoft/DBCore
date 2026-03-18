@@ -30,8 +30,8 @@ return [
     | 全局总开关
     |--------------------------------------------------------------------------
     |
-    | 全局总开关预留，当前 DBCoreServiceProvider 尚未实现跳过逻辑。
-    | TODO: Provider 层实现 enabled = false 时跳过所有模块注册与引导。
+    | 设为 false 时，DBCoreServiceProvider 将跳过所有模块绑定与引导，
+    | 可通过环境变量 DBCORE_ENABLED=false 在非生产环境完全禁用包。
     |
     */
 
@@ -83,10 +83,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | driver        存储驱动，当前支持 'database'，后续可扩展 'file'。
-    | table         存储设置项的数据表名，对应 Migration 中的 dbcore_settings。
-    | cache_enabled 缓存开关预留，当前 DatabaseSettingRepository 无缓存层实现。
-    |               TODO: 实现内存 + Laravel Cache 双层缓存后启用此开关联动。
-    | cache_key     Laravel Cache 缓存键前缀，TODO: 缓存实现后生效。
+    | table         存储设置项的数据表名，对应 Migration 中的 core_settings。
+    | cache_enabled 【第三阶段后置】缓存开关，当前 DatabaseSettingRepository 无缓存层，
+    |               此开关保留供第三阶段内存 + Laravel Cache 双层缓存实现时联动。
+    | cache_key     【第三阶段后置】Laravel Cache 缓存键前缀，缓存层实现后生效。
+    | cache_ttl     【第三阶段后置】缓存 TTL（秒），0 表示永不过期，缓存层实现后生效。
     |
     */
 
@@ -95,6 +96,7 @@ return [
         'table'         => 'core_settings',
         'cache_enabled' => env('DBCORE_SETTING_CACHE', true),
         'cache_key'     => env('DBCORE_SETTING_CACHE_KEY', 'dbcore.settings'),
+        'cache_ttl'     => env('DBCORE_SETTING_CACHE_TTL', 0),
     ],
 
     /*
