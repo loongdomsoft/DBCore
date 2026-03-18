@@ -307,4 +307,93 @@ class DatabaseSettingRepositoryTest extends TestCase
         $this->assertTrue($this->repo->has('site.name'));
         $this->assertSame('DBCore', $this->repo->get('site.name'));
     }
+
+    // -----------------------------------------------------------------------
+    // 内存缓存行为
+    // -----------------------------------------------------------------------
+
+    /**
+     * cache_enabled = true 时，get() 命中缓存后不再读库
+     *
+     * 绕过 Repository 直接改库后，get() 仍返回缓存值。
+     */
+    public function test_get_caches_value_in_memory(): void
+    {
+        $this->app['config']->set('dbcore.setting.cache_enabled', true);
+
+        $this->repo->set('site.name', 'DBCore');
+        $this->repo->get('site.name'); // 填充内存缓存
+
+        // 绕过 Repository 直接修改数据库
+        Setting::query()->where('key', 'site.name')->update(['value' => 'Modified']);
+
+        // 应返回内存缓存值，不是数据库最新值
+        $this->assertSame('DBCore', $this->repo->get('site.name'));
+    }
+
+    /**
+     * set() 后内存缓存应失效，下次 get() 读库返回最新值
+     */
+    public function test_set_invalidates_memory_cache(): void
+    {
+        $this->app['config']->set('dbcore.setting.cache_enabled', true);
+
+        $this->repo->set('site.name', 'DBCore');
+        $this->repo->get('site.name'); // 填充内存缓存
+
+        $this->repo->set('site.name', 'Updated'); // 写入后清除缓存
+
+        $this->assertSame('Updated', $this->repo->get('site.name'));
+    }
+
+    /**
+     * forget() 后内存缓存应失效，下次 get() 返回 null
+     */
+    public function test_forget_invalidates_memory_cache(): void
+    {
+        $this->app['config']->set('dbcore.setting.cache_enabled', true);
+
+        $this->repo->set('site.name', 'DBCore');
+        $this->repo->get('site.name'); // 填充内存缓存
+
+        $this->repo->forget('site.name'); // 删除后清除缓存
+
+        $this->assertNull($this->repo->get('site.name'));
+    }
+
+    /**
+     * clearCache() 后应重新读库，能获取到库中最新值
+     */
+    public function test_clear_cache_allows_fresh_db_read(): void
+    {
+        $this->app['config']->set('dbcore.setting.cache_enabled', true);
+
+        $this->repo->set('site.name', 'DBCore');
+        $this->repo->get('site.name'); // 填充内存缓存
+
+        // 绕过 Repository 直接修改数据库
+        Setting::query()->where('key', 'site.name')->update(['value' => 'Modified']);
+
+        $this->repo->clearCache(); // 清空内存缓存
+
+        // 重新读库，应返回最新值
+        $this->assertSame('Modified', $this->repo->get('site.name'));
+    }
+
+    /**
+     * cache_enabled = false 时，每次 get() 均直接读库
+     */
+    public function test_cache_disabled_always_reads_from_db(): void
+    {
+        $this->app['config']->set('dbcore.setting.cache_enabled', false);
+
+        $this->repo->set('site.name', 'DBCore');
+        $this->repo->get('site.name'); // 缓存未启用，不填充
+
+        // 绕过 Repository 直接修改数据库
+        Setting::query()->where('key', 'site.name')->update(['value' => 'Modified']);
+
+        // 缓存未启用，应返回数据库最新值
+        $this->assertSame('Modified', $this->repo->get('site.name'));
+    }
 }

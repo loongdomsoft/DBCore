@@ -14,12 +14,27 @@ use DBCore\Setting\Models\Setting;
  * 作为配置项的持久化后端，通过 Setting Eloquent 模型进行读写。
  *
  * 职责边界：
- * - 只负责数据持久化（CRUD），不负责缓存和业务逻辑
+ * - 持久化：CRUD 操作直接映射到数据库表
+ * - 请求级内存缓存：当 dbcore.setting.cache_enabled = true 时，
+ *   同一请求内对相同键的重复 get() 不再查库，由 $memCache 数组承载
+ * - set() / forget() 后同步清除对应键的内存缓存，保证请求内一致性
  * - type 字段用于指导反序列化，set() 时若未传则自动推断基础类型
  * - value 统一以字符串形式存储，读取时按 type 还原为原始类型
+ *
+ * 注意：$memCache 仅为请求周期级缓存，不跨请求持久化。
+ * 跨请求的 Laravel Cache 层（cache_key / cache_ttl）为第三阶段后置能力。
  */
 class DatabaseSettingRepository implements SettingRepositoryInterface
 {
+    /**
+     * 请求级内存缓存
+     *
+     * 键为配置键名，值为 ['exists' => bool, 'value' => mixed] 结构。
+     * 仅在 dbcore.setting.cache_enabled = true 时启用。
+     *
+     * @var array<string, array{exists: bool, value: mixed}>
+     */
+    protected array $memCache = [];
     /**
      * 读取指定键的配置值
      *
@@ -32,13 +47,30 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
      */
     public function get(string $key, mixed $default = null): mixed
     {
+        // 缓存开启且命中内存缓存时直接返回，避免重复查库
+        if (config('dbcore.setting.cache_enabled', false) && array_key_exists($key, $this->memCache)) {
+            $cached = $this->memCache[$key];
+            return $cached['exists'] ? $cached['value'] : $default;
+        }
+
         $record = Setting::query()->where('key', $key)->first();
 
         if ($record === null) {
+            // 缓存"键不存在"结果，避免对同一缺失键重复发出 SELECT
+            if (config('dbcore.setting.cache_enabled', false)) {
+                $this->memCache[$key] = ['exists' => false, 'value' => null];
+            }
             return $default;
         }
 
-        return $this->deserialize($record->value, $record->type);
+        $value = $this->deserialize($record->value, $record->type);
+
+        // 写入内存缓存供当前请求后续调用复用
+        if (config('dbcore.setting.cache_enabled', false)) {
+            $this->memCache[$key] = ['exists' => true, 'value' => $value];
+        }
+
+        return $value;
     }
 
     /**
@@ -60,6 +92,9 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
             ['key' => $key],
             ['value' => $serialized, 'type' => $resolvedType],
         );
+
+        // 写入后清除内存缓存，确保下次 get() 从库读取最新值
+        unset($this->memCache[$key]);
     }
 
     /**
@@ -82,6 +117,9 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
     public function forget(string $key): void
     {
         Setting::query()->where('key', $key)->delete();
+
+        // 删除后同步清除内存缓存，避免缓存命中已删除的键
+        unset($this->memCache[$key]);
     }
 
     /**
@@ -112,13 +150,14 @@ class DatabaseSettingRepository implements SettingRepositoryInterface
     }
 
     /**
-     * 清除缓存（此实现无缓存层，空操作）
+     * 清空当前请求的全部内存缓存
      *
-     * 实现接口契约，供替换驱动时上层代码无感知调用。
+     * 清除后，后续 get() 调用将重新查库，适用于测试环境重置、
+     * 强制刷新场景，以及多处变更后需要全量失效的情况。
      */
     public function clearCache(): void
     {
-        // 纯数据库实现无缓存层，此处为空操作
+        $this->memCache = [];
     }
 
     /**
