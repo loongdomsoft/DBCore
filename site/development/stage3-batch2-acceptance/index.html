@@ -1,0 +1,1752 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="DB 系列产品的共享核心基础设施层开发者文档">
+      
+      
+        <meta name="author" content="DBCore Team">
+      
+      
+      
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.5.3, mkdocs-material-9.2.8">
+    
+    
+      
+        <title>DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）验收清单（修订正式版） - DBCore for Laravel + Filament 开发者使用文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.046329b4.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.85d0ee34.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&"object"==typeof palette.color)for(var key of Object.keys(palette.color))document.body.setAttribute("data-md-color-"+key,palette.color[key])</script>
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dbcore-audit-notification-filesystem-admin" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="DBCore for Laravel + Filament 开发者使用文档" class="md-header__button md-logo" aria-label="DBCore for Laravel + Filament 开发者使用文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            DBCore for Laravel + Filament 开发者使用文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）验收清单（修订正式版）
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到深色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到深色模式" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到浅色模式"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="切换到浅色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../DBCore-Developer-Guide-01-Terminology/" class="md-tabs__link">
+          
+  
+  基础认知
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../DBCore-Developer-Guide-04-Core-Modules/" class="md-tabs__link">
+          
+  
+  接入与配置
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../DBCore-Developer-Guide-08-Support-Module/" class="md-tabs__link">
+          
+  
+  模块使用指南
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../DBCore-Developer-Guide-17-Host-Usage/" class="md-tabs__link">
+          
+  
+  开发与扩展
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../DBCore-Developer-Guide-TOC/" class="md-tabs__link">
+        
+  
+    
+  
+  完整目录
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="DBCore for Laravel + Filament 开发者使用文档" class="md-nav__button md-logo" aria-label="DBCore for Laravel + Filament 开发者使用文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    DBCore for Laravel + Filament 开发者使用文档
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    首页
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    基础认知
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            基础认知
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-01-Terminology/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    核心术语说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-02-Architecture-Overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    架构总览
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-02-Introduction/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    DBCore 简介与定位
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-03-QuickStart/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    快速上手
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-03-Architecture/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    整体架构与分层关系
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    接入与配置
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            接入与配置
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-04-Core-Modules/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    核心模块总览
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-05-Installation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    安装与宿主接入
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-06-ConfigAndStartup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    配置与启动流程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-07-Basic-Usage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    基础使用说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    模块使用指南
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            模块使用指南
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-08-Support-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Support 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-09-Plugin-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Plugin 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-10-Setting-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Setting 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-11-Audit-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audit 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-12-Notification-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Notification 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-13-Filesystem-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Filesystem 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-14-Admin-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-15-Auth-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Auth 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-16-Permission-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Permission 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    开发与扩展
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            开发与扩展
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-17-Host-Usage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    在宿主中的使用方式
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-18-Extension-Guide/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    扩展开发指南
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-19-Development-Standards/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    开发规范与边界约束
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-20-Host-Collaboration/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    宿主系统协作说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-21-FAQ/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    FAQ
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DBCore-Developer-Guide-TOC/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    完整目录
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    1. 范围说明
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    2. 第二批目标回顾
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-audit" class="md-nav__link">
+    3. Audit 模块验收项
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Audit 模块验收项">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    3.1 契约
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    3.2 数据对象
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    3.3 枚举
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    3.4 实现
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    3.5 异常
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-migration" class="md-nav__link">
+    3.6 Migration
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#37-serviceprovider" class="md-nav__link">
+    3.7 ServiceProvider 绑定
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#38" class="md-nav__link">
+    3.8 测试
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-notification" class="md-nav__link">
+    4. Notification 模块验收项
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Notification 模块验收项">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    4.1 契约
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    4.2 数据对象
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    4.3 枚举
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    4.4 实现
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    4.5 异常
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-serviceprovider" class="md-nav__link">
+    4.6 ServiceProvider 绑定
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#47" class="md-nav__link">
+    4.7 测试
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-filesystem" class="md-nav__link">
+    5. Filesystem 模块验收项
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Filesystem 模块验收项">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    5.1 契约
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    5.2 数据对象
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    5.3 枚举
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    5.4 实现
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    5.5 异常
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#56-serviceprovider" class="md-nav__link">
+    5.6 ServiceProvider 绑定
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#57" class="md-nav__link">
+    5.7 测试
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-admin" class="md-nav__link">
+    6. Admin 模块验收项
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Admin 模块验收项">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    6.1 契约
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    6.2 数据对象
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    6.3 实现
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    6.4 异常
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#65-serviceprovider" class="md-nav__link">
+    6.5 ServiceProvider 绑定
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    6.6 测试
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    7. 第二批总测试数字
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    8. 职责边界确认
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9" class="md-nav__link">
+    9. 遗留说明
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    10. 进入第三批前确认项
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    11. 建议通过标准
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+<h1 id="dbcore-audit-notification-filesystem-admin">DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）验收清单（修订正式版）</h1>
+<p><strong>文档版本</strong>: 修订正式版<br />
+<strong>验收日期</strong>: 2026 年 3 月 19 日<br />
+<strong>适用分支</strong>: <code>main</code></p>
+<hr />
+<h2 id="1">1. 范围说明</h2>
+<p>本文档为 DBCore 第三阶段第二批开发成果的正式验收清单，覆盖以下四个模块：</p>
+<ul>
+<li><strong>Audit</strong> — 平台统一审计出口</li>
+<li><strong>Notification</strong> — 平台统一通知出口</li>
+<li><strong>Filesystem</strong> — 平台文件路径、定位、URL 解析基础设施</li>
+<li><strong>Admin</strong> — 后台基础设施注册中心</li>
+</ul>
+<p>本文档 <strong>不</strong> 涉及 Auth、Permission、Support、Plugin、Setting 等第一批已验收模块，
+也不涉及任何业务系统（商城、ERP、会员）。</p>
+<p>文档所有路径、类名、方法签名、测试数字均基于 <code>main</code> 分支真实代码核对。</p>
+<hr />
+<h2 id="2">2. 第二批目标回顾</h2>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>目标定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audit</td>
+<td>平台统一审计写入出口，记录 Plugin 生命周期、Setting 变更、Admin 关键动作</td>
+</tr>
+<tr>
+<td>Notification</td>
+<td>平台统一通知发送出口，为 Plugin / Setting / Admin 提供标准消息分发接口</td>
+</tr>
+<tr>
+<td>Filesystem</td>
+<td>统一文件路径规则、可见性抽象、URL 解析，供业务系统一致定位文件</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>后台导航与页面定义的注册中心，为 Plugin / Setting / Audit / Notification 提供挂载点</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-audit">3. Audit 模块验收项</h2>
+<h3 id="31">3.1 契约</h3>
+<ul>
+<li>[x] <code>AuditManagerInterface</code>（<code>src/Audit/Contracts/AuditManagerInterface.php</code>）</li>
+<li>[x] <code>record(AuditRecordData): OperationResult</code></li>
+<li>[x] <code>recordAction(module, action, targetType, targetId, operator, context, metadata): OperationResult</code></li>
+<li>[x] <code>all(filters): array</code></li>
+<li>[x] <code>AuditRepositoryInterface</code>（<code>src/Audit/Contracts/AuditRepositoryInterface.php</code>）</li>
+<li>[x] <code>create(AuditRecordData): AuditRecordData</code></li>
+<li>[x] <code>all(filters): array</code></li>
+</ul>
+<h3 id="32">3.2 数据对象</h3>
+<ul>
+<li>[x] <code>AuditRecordData</code>（<code>src/Audit/Data/AuditRecordData.php</code>）</li>
+<li>[x] 8 字段：<code>module / action / targetType / targetId / operator / context / metadata / occurredAt</code></li>
+<li>[x] <code>toArray()</code> 输出键名稳定</li>
+<li>[x] <code>fromArray()</code> 可还原实例</li>
+</ul>
+<h3 id="33">3.3 枚举</h3>
+<ul>
+<li>[x] <code>AuditActionType</code>（<code>src/Audit/Enums/AuditActionType.php</code>）</li>
+<li>[x] 覆盖 Plugin 生命周期：<code>installed / uninstalled / enabled / disabled / upgraded</code></li>
+<li>[x] 覆盖 Setting 变更：<code>updated / deleted / reset</code></li>
+<li>[x] 覆盖 Admin 动作：<code>login / logout / created / updated / deleted</code></li>
+<li>[x] <code>module()</code> / <code>action()</code> 辅助分割方法</li>
+<li>[x] <code>toRecordArgs()</code> 展开为 <code>recordAction()</code> 命名参数数组</li>
+</ul>
+<h3 id="34">3.4 实现</h3>
+<ul>
+<li>[x] <code>AuditManager</code>（<code>src/Audit/Managers/AuditManager.php</code>）—— 实现 <code>AuditManagerInterface</code>，委托 Repository 持久化</li>
+<li>[x] <code>DatabaseAuditRepository</code>（<code>src/Audit/Repositories/DatabaseAuditRepository.php</code>）—— 持久化到 <code>core_audit_logs</code> 表</li>
+<li>[x] <code>AuditLog</code>（<code>src/Audit/Models/AuditLog.php</code>）—— Eloquent 模型，映射 <code>core_audit_logs</code></li>
+</ul>
+<h3 id="35">3.5 异常</h3>
+<ul>
+<li>[x] <code>AuditException</code>（<code>src/Audit/Exceptions/AuditException.php</code>）—— 基类</li>
+<li>[x] <code>AuditWriteException</code>（<code>src/Audit/Exceptions/AuditWriteException.php</code>）—— 写入失败，携带 action 信息</li>
+</ul>
+<h3 id="36-migration">3.6 Migration</h3>
+<ul>
+<li>[x] <code>database/migrations/audit/2026_03_17_000003_create_core_audit_logs_table.php</code></li>
+<li>[x] 包含 <code>user_id / action / auditable_type / auditable_id / old_values / new_values / ip_address / user_agent</code></li>
+<li>[x] 包含 <code>down()</code> 回滚</li>
+<li>[x] 常用查询字段均建立索引</li>
+</ul>
+<h3 id="37-serviceprovider">3.7 ServiceProvider 绑定</h3>
+<ul>
+<li>[x] <code>AuditRepositoryInterface</code> → <code>DatabaseAuditRepository</code></li>
+<li>[x] <code>AuditManagerInterface</code> → <code>AuditManager</code>（<code>Managers/</code>）</li>
+</ul>
+<h3 id="38">3.8 测试</h3>
+<ul>
+<li>[x] <code>Unit/Audit/Data/AuditRecordDataTest</code>（3 tests）— 构造/getter/toArray/fromArray</li>
+<li>[x] <code>Unit/Audit/Enums/AuditActionTypeTest</code>（5 tests）— module()/action()/toRecordArgs()</li>
+<li>[x] <code>Feature/Audit/AuditManagerRecordTest</code>（2 tests）— record() / recordAction() 写入</li>
+<li>[x] <code>Feature/Audit/AuditManagerListTest</code>（3 tests）— all() 列表 / module 过滤</li>
+</ul>
+<hr />
+<h2 id="4-notification">4. Notification 模块验收项</h2>
+<h3 id="41">4.1 契约</h3>
+<ul>
+<li>[x] <code>NotificationManagerInterface</code>（<code>src/Notification/Contracts/NotificationManagerInterface.php</code>）</li>
+<li>[x] <code>send(NotificationMessage): OperationResult</code></li>
+<li>[x] <code>channel(name): ?NotificationChannelInterface</code></li>
+<li>[x] <code>registerChannel(NotificationChannelInterface): void</code></li>
+<li>[x] <code>NotificationChannelInterface</code>（<code>src/Notification/Contracts/NotificationChannelInterface.php</code>）</li>
+<li>[x] <code>send(NotificationMessage): bool</code></li>
+<li>[x] <code>name(): string</code></li>
+</ul>
+<h3 id="42">4.2 数据对象</h3>
+<ul>
+<li>[x] <code>NotificationMessage</code>（<code>src/Notification/Data/NotificationMessage.php</code>）</li>
+<li>[x] 7 字段：<code>code / channel / recipients / subject / content / data / metadata</code></li>
+<li>[x] <code>toArray()</code> 输出键名稳定</li>
+</ul>
+<h3 id="43">4.3 枚举</h3>
+<ul>
+<li>[x] <code>NotificationStatus</code>（<code>src/Notification/Enums/NotificationStatus.php</code>）</li>
+<li>[x] <code>Pending / Sent / Failed / Read</code></li>
+<li>[x] <code>label()</code> 中文标签方法</li>
+</ul>
+<h3 id="44">4.4 实现</h3>
+<ul>
+<li>[x] <code>NotificationManager</code>（<code>src/Notification/Managers/NotificationManager.php</code>）—— 实现 <code>NotificationManagerInterface</code>，管理渠道注册表，路由发送</li>
+<li>[x] <code>ArrayNotificationChannel</code>（<code>src/Notification/Channels/ArrayNotificationChannel.php</code>）—— 内存测试渠道，<code>getMessages()</code> / <code>clear()</code> 可断言</li>
+</ul>
+<h3 id="45">4.5 异常</h3>
+<ul>
+<li>[x] <code>NotificationException</code>（<code>src/Notification/Exceptions/NotificationException.php</code>）—— 基类</li>
+<li>[x] <code>NotificationSendException</code>（<code>src/Notification/Exceptions/NotificationSendException.php</code>）—— 发送失败，携带 channel 信息</li>
+</ul>
+<h3 id="46-serviceprovider">4.6 ServiceProvider 绑定</h3>
+<ul>
+<li>[x] <code>NotificationManagerInterface</code> → <code>NotificationManager</code>，默认注册 <code>ArrayNotificationChannel</code></li>
+</ul>
+<h3 id="47">4.7 测试</h3>
+<ul>
+<li>[x] <code>Unit/Notification/Data/NotificationMessageTest</code>（3 tests）— 构造/getter/默认值/toArray</li>
+<li>[x] <code>Feature/Notification/NotificationManagerSendTest</code>（3 tests）— send 成功 / 未注册渠道 failure / ArrayChannel 收到消息</li>
+<li>[x] <code>Feature/Notification/NotificationManagerRegisterChannelTest</code>（3 tests）— 注册获取 / 同名覆盖</li>
+</ul>
+<hr />
+<h2 id="5-filesystem">5. Filesystem 模块验收项</h2>
+<h3 id="51">5.1 契约</h3>
+<ul>
+<li>[x] <code>FilesystemManagerInterface</code>（<code>src/Filesystem/Contracts/FilesystemManagerInterface.php</code>）</li>
+<li>[x] <code>makeReference(disk, path, visibility, metadata): FileReference</code></li>
+<li>[x] <code>locate(FileReference): string</code></li>
+<li>[x] <code>url(FileReference): ?string</code></li>
+<li>[x] <code>PathGeneratorInterface</code>（<code>src/Filesystem/Contracts/PathGeneratorInterface.php</code>）</li>
+<li>[x] <code>forSystem(path): string</code></li>
+<li>[x] <code>forApp(app, path): string</code></li>
+<li>[x] <code>forPlugin(plugin, path): string</code></li>
+<li>[x] <code>FileLocatorInterface</code>（<code>src/Filesystem/Contracts/FileLocatorInterface.php</code>）</li>
+<li>[x] <code>locate(FileReference): string</code></li>
+<li>[x] <code>FileUrlResolverInterface</code>（<code>src/Filesystem/Contracts/FileUrlResolverInterface.php</code>）</li>
+<li>[x] <code>resolve(FileReference): ?string</code></li>
+<li>[x] <code>FileStorageInterface</code>（<code>src/Filesystem/Contracts/FileStorageInterface.php</code>）—— 底层存储驱动标准</li>
+</ul>
+<h3 id="52">5.2 数据对象</h3>
+<ul>
+<li>[x] <code>FileReference</code>（<code>src/Filesystem/Data/FileReference.php</code>）</li>
+<li>[x] 4 字段：<code>disk / path / visibility / metadata</code></li>
+<li>[x] <code>toArray()</code> 输出键名稳定</li>
+</ul>
+<h3 id="53">5.3 枚举</h3>
+<ul>
+<li>[x] <code>FileVisibility</code>（<code>src/Filesystem/Enums/FileVisibility.php</code>）</li>
+<li>[x] <code>Public / Private</code></li>
+<li>[x] <code>isPublic()</code> / <code>isPrivate()</code> / <code>label()</code> 方法</li>
+</ul>
+<h3 id="54">5.4 实现</h3>
+<ul>
+<li>[x] <code>FilesystemManager</code>（<code>src/Filesystem/Managers/FilesystemManager.php</code>）—— 聚合 Locator + UrlResolver</li>
+<li>[x] <code>DefaultPathGenerator</code>（<code>src/Filesystem/Support/DefaultPathGenerator.php</code>）—— 路径穿越防护，基于 <code>storagePath</code> / <code>basePath</code></li>
+<li>[x] <code>DefaultFileLocator</code>（<code>src/Filesystem/Support/DefaultFileLocator.php</code>）—— 基于 Laravel <code>disk()-&gt;path()</code></li>
+<li>[x] <code>DefaultFileUrlResolver</code>（<code>src/Filesystem/Support/DefaultFileUrlResolver.php</code>）—— 基于 Laravel <code>disk()-&gt;url()</code>，异常静默返回 null</li>
+</ul>
+<h3 id="55">5.5 异常</h3>
+<ul>
+<li>[x] <code>FilesystemException</code>（<code>src/Filesystem/Exceptions/FilesystemException.php</code>）—— 基类</li>
+<li>[x] <code>FileNotFoundException</code>（<code>src/Filesystem/Exceptions/FileNotFoundException.php</code>）—— 携带 path + disk</li>
+<li>[x] <code>InvalidFilesystemDiskException</code>（<code>src/Filesystem/Exceptions/InvalidFilesystemDiskException.php</code>）—— 磁盘名称非法</li>
+</ul>
+<h3 id="56-serviceprovider">5.6 ServiceProvider 绑定</h3>
+<ul>
+<li>[x] <code>PathGeneratorInterface</code> → <code>DefaultPathGenerator</code></li>
+<li>[x] <code>FileLocatorInterface</code> → <code>DefaultFileLocator</code></li>
+<li>[x] <code>FileUrlResolverInterface</code> → <code>DefaultFileUrlResolver</code></li>
+<li>[x] <code>FilesystemManagerInterface</code> → <code>FilesystemManager</code>（<code>Managers/</code>）</li>
+</ul>
+<h3 id="57">5.7 测试</h3>
+<ul>
+<li>[x] <code>Unit/Filesystem/Data/FileReferenceTest</code>（3 tests）— 构造/getter/默认值/toArray</li>
+<li>[x] <code>Unit/Filesystem/Enums/FileVisibilityTest</code>（3 tests）— value/isPublic/isPrivate/label</li>
+<li>[x] <code>Unit/Filesystem/Support/DefaultPathGeneratorTest</code>（4 tests）— forSystem/forApp/forPlugin</li>
+<li>[x] <code>Feature/Filesystem/FilesystemManagerTest</code>（3 tests）— makeReference/locate/url</li>
+</ul>
+<hr />
+<h2 id="6-admin">6. Admin 模块验收项</h2>
+<h3 id="61">6.1 契约</h3>
+<ul>
+<li>[x] <code>AdminManagerInterface</code>（<code>src/Admin/Contracts/AdminManagerInterface.php</code>）</li>
+<li>[x] <code>registerNavigationProvider(AdminNavigationProviderInterface): void</code></li>
+<li>[x] <code>registerPageProvider(AdminPageProviderInterface): void</code></li>
+<li>[x] <code>getNavigationItems(): array</code>（按 sort 升序）</li>
+<li>[x] <code>getPages(): array</code></li>
+<li>[x] <code>AdminNavigationProviderInterface</code>（<code>src/Admin/Contracts/AdminNavigationProviderInterface.php</code>）</li>
+<li>[x] <code>getNavigationItems(): array</code></li>
+<li>[x] <code>AdminPageProviderInterface</code>（<code>src/Admin/Contracts/AdminPageProviderInterface.php</code>）</li>
+<li>[x] <code>getPages(): array</code></li>
+<li>[x] <code>AdminModuleInterface</code>（<code>src/Admin/Contracts/AdminModuleInterface.php</code>）—— 模块生命周期扩展契约</li>
+</ul>
+<h3 id="62">6.2 数据对象</h3>
+<ul>
+<li>[x] <code>AdminNavigationItem</code>（<code>src/Admin/Data/AdminNavigationItem.php</code>）</li>
+<li>[x] 7 字段：<code>key / label / icon / sort / group / url / metadata</code></li>
+<li>[x] <code>toArray()</code> 输出键名稳定</li>
+<li>[x] <code>AdminPageDefinition</code>（<code>src/Admin/Data/AdminPageDefinition.php</code>）</li>
+<li>[x] 5 字段：<code>key / title / route / component / metadata</code></li>
+<li>[x] <code>toArray()</code> 输出键名稳定</li>
+</ul>
+<h3 id="63">6.3 实现</h3>
+<ul>
+<li>[x] <code>AdminManager</code>（<code>src/Admin/Managers/AdminManager.php</code>）—— 聚合导航与页面 Provider，按 sort 排序</li>
+<li>[x] <code>AdminModuleManifest</code>（<code>src/Admin/Support/AdminModuleManifest.php</code>）—— 不可变元数据清单值对象</li>
+</ul>
+<h3 id="64">6.4 异常</h3>
+<ul>
+<li>[x] <code>AdminException</code>（<code>src/Admin/Exceptions/AdminException.php</code>）—— 基类</li>
+<li>[x] <code>AdminInitializationException</code>（<code>src/Admin/Exceptions/AdminInitializationException.php</code>）—— <code>duplicatePanel()</code> / <code>duplicateModule()</code> 工厂方法</li>
+</ul>
+<h3 id="65-serviceprovider">6.5 ServiceProvider 绑定</h3>
+<ul>
+<li>[x] <code>AdminManagerInterface</code> → <code>AdminManager</code>（<code>Managers/</code>）</li>
+</ul>
+<h3 id="66">6.6 测试</h3>
+<ul>
+<li>[x] <code>Unit/Admin/Data/AdminNavigationItemTest</code>（3 tests）— 构造/getter/默认值/toArray</li>
+<li>[x] <code>Unit/Admin/Data/AdminPageDefinitionTest</code>（3 tests）— 构造/getter/默认值/toArray</li>
+<li>[x] <code>Feature/Admin/AdminManagerRegisterProviderTest</code>（3 tests）— 导航聚合/页面聚合/多 Provider 聚合</li>
+</ul>
+<hr />
+<h2 id="7">7. 第二批总测试数字</h2>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>Unit</th>
+<th>Feature</th>
+<th>小计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audit</td>
+<td>8</td>
+<td>5</td>
+<td><strong>13</strong></td>
+</tr>
+<tr>
+<td>Notification</td>
+<td>3</td>
+<td>6</td>
+<td><strong>9</strong></td>
+</tr>
+<tr>
+<td>Filesystem</td>
+<td>10</td>
+<td>3</td>
+<td><strong>13</strong></td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>6</td>
+<td>3</td>
+<td><strong>9</strong></td>
+</tr>
+<tr>
+<td><strong>第二批合计</strong></td>
+<td><strong>27</strong></td>
+<td><strong>17</strong></td>
+<td><strong>44</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>全量回归</strong>：262 tests passed / 0 failed（含第一批与全部前置测试）</p>
+</blockquote>
+<hr />
+<h2 id="8">8. 职责边界确认</h2>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>确认未越界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audit</td>
+<td>未做 BI/报表；未引入复杂 DSL；未侵入业务系统策略</td>
+</tr>
+<tr>
+<td>Notification</td>
+<td>未引入真实 SMS/邮件集成；未做营销消息；未做复杂模板引擎</td>
+</tr>
+<tr>
+<td>Filesystem</td>
+<td>未做媒体管理后台；未设计业务上传流程；未包装成 Laravel Facade</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>未承载商城/ERP 业务页面；未扩展成通用后台脚手架平台</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9">9. 遗留说明</h2>
+<p>以下内容为有意识地推迟到第三批或更后期处理，不计入本批缺陷：</p>
+<ul>
+<li>Audit：Database 驱动外的其他写入驱动（Queue 异步 / 外部服务）</li>
+<li>Notification：Database / Mail 渠道的完整测试（依赖 <code>core_notifications</code> 表 Migration）</li>
+<li>Filesystem：云存储驱动适配（OSS / S3）</li>
+<li>Admin：Filament Resource 页面注册（依赖 Filament Panel 启动）</li>
+</ul>
+<hr />
+<h2 id="10">10. 进入第三批前确认项</h2>
+<ul>
+<li>[x] <strong>公共 API 基本稳定</strong>：Audit / Notification / Filesystem / Admin 的 Contracts 和 Manager 方法签名已稳定</li>
+<li>[x] <strong>未恢复 <code>*Service.php</code> 占位骨架</strong>：仓库中未出现已删除的 <code>*Service.php</code> 占位文件</li>
+<li>[x] <strong>未出现 deprecated 代理文件回流</strong>：未发现已清理的废弃代理文件被重新引入</li>
+<li>[x] <strong>未横向铺大量空骨架类</strong>：新增类均有明确职责与实现</li>
+<li>[x] <strong>测试与文档已收口</strong>：全量回归通过，文档与代码一致</li>
+</ul>
+<hr />
+<h2 id="11">11. 建议通过标准</h2>
+<p><strong>通过条件</strong>：</p>
+<ol>
+<li>第 3 ~ 6 节所有验收项标记为 <code>[x]</code></li>
+<li>第 7 节全量回归测试通过</li>
+<li>第 8 节职责边界确认满足</li>
+<li>第 10 节进入第三批前确认项全部满足</li>
+</ol>
+<p><strong>结论</strong>：</p>
+<p>基于当前仓库 <code>main</code> 分支的真实代码、测试结果和文档状态，DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）已完成既定目标。全量回归 262 tests passed（第二批完成时），文档与代码一致。</p>
+<p><strong>建议结论：通过验收，第三阶段第二批开发任务完成，可正式启动第三批模块开发。</strong></p>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var tab,labels=set.querySelector(".tabbed-labels");for(tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+            回到页面顶部
+          </button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.dfff1995.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.dff1b7c8.min.js"></script>
+      
+    
+  </body>
+</html>

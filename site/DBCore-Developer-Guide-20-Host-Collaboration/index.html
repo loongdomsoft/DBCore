@@ -1,0 +1,2377 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="DB 系列产品的共享核心基础设施层开发者文档">
+      
+      
+        <meta name="author" content="DBCore Team">
+      
+      
+      
+        <link rel="prev" href="../DBCore-Developer-Guide-19-Development-Standards/">
+      
+      
+        <link rel="next" href="../DBCore-Developer-Guide-21-FAQ/">
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.5.3, mkdocs-material-9.2.8">
+    
+    
+      
+        <title>宿主系统协作说明 - DBCore for Laravel + Filament 开发者使用文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.046329b4.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.85d0ee34.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&"object"==typeof palette.color)for(var key of Object.keys(palette.color))document.body.setAttribute("data-md-color-"+key,palette.color[key])</script>
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#20" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href=".." title="DBCore for Laravel + Filament 开发者使用文档" class="md-header__button md-logo" aria-label="DBCore for Laravel + Filament 开发者使用文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            DBCore for Laravel + Filament 开发者使用文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              宿主系统协作说明
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到深色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到深色模式" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到浅色模式"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="切换到浅色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../DBCore-Developer-Guide-01-Terminology/" class="md-tabs__link">
+          
+  
+  基础认知
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../DBCore-Developer-Guide-04-Core-Modules/" class="md-tabs__link">
+          
+  
+  接入与配置
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../DBCore-Developer-Guide-08-Support-Module/" class="md-tabs__link">
+          
+  
+  模块使用指南
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../DBCore-Developer-Guide-17-Host-Usage/" class="md-tabs__link">
+          
+  
+  开发与扩展
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../DBCore-Developer-Guide-TOC/" class="md-tabs__link">
+        
+  
+    
+  
+  完整目录
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="DBCore for Laravel + Filament 开发者使用文档" class="md-nav__button md-logo" aria-label="DBCore for Laravel + Filament 开发者使用文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    DBCore for Laravel + Filament 开发者使用文档
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    首页
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    基础认知
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            基础认知
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-01-Terminology/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    核心术语说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-02-Architecture-Overview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    架构总览
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-02-Introduction/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    DBCore 简介与定位
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-03-QuickStart/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    快速上手
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-03-Architecture/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    整体架构与分层关系
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    接入与配置
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            接入与配置
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-04-Core-Modules/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    核心模块总览
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-05-Installation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    安装与宿主接入
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-06-ConfigAndStartup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    配置与启动流程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-07-Basic-Usage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    基础使用说明
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    模块使用指南
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            模块使用指南
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-08-Support-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Support 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-09-Plugin-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Plugin 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-10-Setting-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Setting 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-11-Audit-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Audit 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-12-Notification-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Notification 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-13-Filesystem-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Filesystem 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-14-Admin-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-15-Auth-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Auth 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-16-Permission-Module/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Permission 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    开发与扩展
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            开发与扩展
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-17-Host-Usage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    在宿主中的使用方式
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-18-Extension-Guide/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    扩展开发指南
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-19-Development-Standards/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    开发规范与边界约束
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    宿主系统协作说明
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    宿主系统协作说明
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#201" class="md-nav__link">
+    20.1 本章目的与范围
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#202" class="md-nav__link">
+    20.2 分层关系与架构边界
+  </a>
+  
+    <nav class="md-nav" aria-label="20.2 分层关系与架构边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2021" class="md-nav__link">
+    20.2.1 层级定义
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2022" class="md-nav__link">
+    20.2.2 依赖与调用方向
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2023" class="md-nav__link">
+    20.2.3 边界约束表
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2024" class="md-nav__link">
+    20.2.4 产品族群定位
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#203-dbcore-dbshop" class="md-nav__link">
+    20.3 DBCore 与 DBShop 的协作示例
+  </a>
+  
+    <nav class="md-nav" aria-label="20.3 DBCore 与 DBShop 的协作示例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2031-dbcore" class="md-nav__link">
+    20.3.1 宿主对 DBCore 的调用
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2032" class="md-nav__link">
+    20.3.2 业务逻辑归属
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2033" class="md-nav__link">
+    20.3.3 协作示例：订单退款审核
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#204" class="md-nav__link">
+    20.4 共享能力下沉与业务能力上浮
+  </a>
+  
+    <nav class="md-nav" aria-label="20.4 共享能力下沉与业务能力上浮">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2041" class="md-nav__link">
+    20.4.1 下沉准入条件（满足全部）
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2042" class="md-nav__link">
+    20.4.2 上浮排除条件（满足任一）
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2043" class="md-nav__link">
+    20.4.3 下沉决策流程
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#205-dbcore" class="md-nav__link">
+    20.5 为什么 DBCore 不得迎合单一宿主
+  </a>
+  
+    <nav class="md-nav" aria-label="20.5 为什么 DBCore 不得迎合单一宿主">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2051" class="md-nav__link">
+    20.5.1 依赖方向破坏
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2052" class="md-nav__link">
+    20.5.2 产品假设泄漏
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2053" class="md-nav__link">
+    20.5.3 发布耦合
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2054" class="md-nav__link">
+    20.5.4 正确做法
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#206" class="md-nav__link">
+    20.6 共性能力抽象与个性需求保留
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#207" class="md-nav__link">
+    20.7 宿主扩展需求评估
+  </a>
+  
+    <nav class="md-nav" aria-label="20.7 宿主扩展需求评估">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2071" class="md-nav__link">
+    20.7.1 评估清单
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2072" class="md-nav__link">
+    20.7.2 评估结论示例
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#208" class="md-nav__link">
+    20.8 宿主差异化需求处理
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#209" class="md-nav__link">
+    20.9 推荐做法 / 不推荐做法 / 禁止做法
+  </a>
+  
+    <nav class="md-nav" aria-label="20.9 推荐做法 / 不推荐做法 / 禁止做法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2091" class="md-nav__link">
+    20.9.1 推荐做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2092" class="md-nav__link">
+    20.9.2 不推荐做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2093" class="md-nav__link">
+    20.9.3 禁止做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2094" class="md-nav__link">
+    20.9.4 常见误解对照
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2010" class="md-nav__link">
+    20.10 新宿主接入检查清单
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2011" class="md-nav__link">
+    20.11 小结
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-21-FAQ/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    FAQ
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DBCore-Developer-Guide-TOC/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    完整目录
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#201" class="md-nav__link">
+    20.1 本章目的与范围
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#202" class="md-nav__link">
+    20.2 分层关系与架构边界
+  </a>
+  
+    <nav class="md-nav" aria-label="20.2 分层关系与架构边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2021" class="md-nav__link">
+    20.2.1 层级定义
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2022" class="md-nav__link">
+    20.2.2 依赖与调用方向
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2023" class="md-nav__link">
+    20.2.3 边界约束表
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2024" class="md-nav__link">
+    20.2.4 产品族群定位
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#203-dbcore-dbshop" class="md-nav__link">
+    20.3 DBCore 与 DBShop 的协作示例
+  </a>
+  
+    <nav class="md-nav" aria-label="20.3 DBCore 与 DBShop 的协作示例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2031-dbcore" class="md-nav__link">
+    20.3.1 宿主对 DBCore 的调用
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2032" class="md-nav__link">
+    20.3.2 业务逻辑归属
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2033" class="md-nav__link">
+    20.3.3 协作示例：订单退款审核
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#204" class="md-nav__link">
+    20.4 共享能力下沉与业务能力上浮
+  </a>
+  
+    <nav class="md-nav" aria-label="20.4 共享能力下沉与业务能力上浮">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2041" class="md-nav__link">
+    20.4.1 下沉准入条件（满足全部）
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2042" class="md-nav__link">
+    20.4.2 上浮排除条件（满足任一）
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2043" class="md-nav__link">
+    20.4.3 下沉决策流程
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#205-dbcore" class="md-nav__link">
+    20.5 为什么 DBCore 不得迎合单一宿主
+  </a>
+  
+    <nav class="md-nav" aria-label="20.5 为什么 DBCore 不得迎合单一宿主">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2051" class="md-nav__link">
+    20.5.1 依赖方向破坏
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2052" class="md-nav__link">
+    20.5.2 产品假设泄漏
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2053" class="md-nav__link">
+    20.5.3 发布耦合
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2054" class="md-nav__link">
+    20.5.4 正确做法
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#206" class="md-nav__link">
+    20.6 共性能力抽象与个性需求保留
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#207" class="md-nav__link">
+    20.7 宿主扩展需求评估
+  </a>
+  
+    <nav class="md-nav" aria-label="20.7 宿主扩展需求评估">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2071" class="md-nav__link">
+    20.7.1 评估清单
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2072" class="md-nav__link">
+    20.7.2 评估结论示例
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#208" class="md-nav__link">
+    20.8 宿主差异化需求处理
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#209" class="md-nav__link">
+    20.9 推荐做法 / 不推荐做法 / 禁止做法
+  </a>
+  
+    <nav class="md-nav" aria-label="20.9 推荐做法 / 不推荐做法 / 禁止做法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2091" class="md-nav__link">
+    20.9.1 推荐做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2092" class="md-nav__link">
+    20.9.2 不推荐做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2093" class="md-nav__link">
+    20.9.3 禁止做法
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2094" class="md-nav__link">
+    20.9.4 常见误解对照
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2010" class="md-nav__link">
+    20.10 新宿主接入检查清单
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2011" class="md-nav__link">
+    20.11 小结
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+<h1 id="20">第 20 章：宿主系统协作说明</h1>
+<hr />
+<h2 id="201">20.1 本章目的与范围</h2>
+<p>本章说明 DBCore 与宿主系统（DBShop、DBMall、DBErp 及未来宿主）的协作原则、分层边界、能力归属判断及工程化实践。面向开发人员，作为团队内部长期维护文档。</p>
+<hr />
+<h2 id="202">20.2 分层关系与架构边界</h2>
+<h3 id="2021">20.2.1 层级定义</h3>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>组成</th>
+<th>职责</th>
+<th>依赖方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>业务层</td>
+<td>DBShop、DBMall、DBErp</td>
+<td>业务模型、业务规则、业务后台、业务路由</td>
+<td>依赖核心层</td>
+</tr>
+<tr>
+<td>核心层</td>
+<td>DBCore（Support / Admin / Auth / Permission / Plugin / Setting / Filesystem / Audit / Notification）</td>
+<td>认证、权限、配置、文件、审计、通知、插件、后台壳层</td>
+<td>依赖框架层，<strong>不依赖</strong>业务层</td>
+</tr>
+<tr>
+<td>框架层</td>
+<td>Laravel、Filament、Spatie</td>
+<td>框架与第三方能力</td>
+<td>无对业务层、核心层的依赖</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2022">20.2.2 依赖与调用方向</h3>
+<div class="highlight"><pre><span></span><code>┌─────────────────────────────────────────────────────────────┐
+│  业务层（宿主系统）                                            │
+│  DBShop / DBMall / DBErp                                      │
+└─────────────────────────────────────────────────────────────┘
+                              │ 依赖
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  核心层（DBCore）                                             │
+└─────────────────────────────────────────────────────────────┘
+                              │ 依赖
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  框架层                                                       │
+└─────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>约束</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>依赖方向</td>
+<td>宿主 → DBCore，DBCore <strong>不得</strong>依赖宿主</td>
+</tr>
+<tr>
+<td>调用方式</td>
+<td>宿主通过 Manager、Contract、Event、Provider 等公开接口调用</td>
+</tr>
+<tr>
+<td>扩展方式</td>
+<td>宿主通过 Contract 绑定、Event 监听、Plugin 注册扩展，<strong>不得</strong>修改 DBCore 源码</td>
+</tr>
+<tr>
+<td>import 限制</td>
+<td>DBCore <strong>不得</strong> import 宿主类；宿主<strong>不得</strong> import DBCore 内部实现类</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2023">20.2.3 边界约束表</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>核心层（DBCore）应当</th>
+<th>核心层不得</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据表</td>
+<td>使用 core_ 前缀</td>
+<td>创建 orders、products、merchants、bills 等业务表</td>
+</tr>
+<tr>
+<td>配置</td>
+<td>仅读取 config('dbcore.*')</td>
+<td>读取 config('dbshop.<em>')、config('order.</em>') 等宿主配置</td>
+</tr>
+<tr>
+<td>模型</td>
+<td>无</td>
+<td>定义 Order、Product、Merchant 等业务模型</td>
+</tr>
+<tr>
+<td>逻辑</td>
+<td>提供认证、权限、配置、文件、审计、通知、Panel、导航、插件扩展点</td>
+<td>实现订单状态机、库存扣减、结算分账、支付回调、退款审核</td>
+</tr>
+<tr>
+<td>页面</td>
+<td>提供 Panel 壳层、导航容器</td>
+<td>实现商品管理、订单管理等业务后台页面</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>宿主层应当</th>
+<th>宿主层不得</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>调用</td>
+<td>依赖 Contract 或 Manager，通过公开方法调用</td>
+<td>直接 new 或 import DBCore 内部类（如 DatabaseAuditLogger）</td>
+</tr>
+<tr>
+<td>扩展</td>
+<td>通过 Contract 绑定、Event 监听、Plugin 注册</td>
+<td>修改 DBCore 源码；在 DBCore 中增加宿主专属分支</td>
+</tr>
+<tr>
+<td>业务表</td>
+<td>宿主自行维护</td>
+<td>使用 core_ 前缀（与 DBCore 表冲突）</td>
+</tr>
+<tr>
+<td>业务配置</td>
+<td>放宿主 config/ 或通过 Setting Provider 注册</td>
+<td>在 config/dbcore.php 中定义业务配置</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2024">20.2.4 产品族群定位</h3>
+<p>DBCore 面向产品族群（DBShop / DBMall / DBErp 及未来宿主），<strong>不得</strong>为单一宿主定制逻辑或配置。同一 DBCore 实例服务于单一宿主应用（一次部署对应一个宿主）。</p>
+<hr />
+<h2 id="203-dbcore-dbshop">20.3 DBCore 与 DBShop 的协作示例</h2>
+<h3 id="2031-dbcore">20.3.1 宿主对 DBCore 的调用</h3>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>入口</th>
+<th>宿主调用示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>认证</td>
+<td>AuthManagerInterface</td>
+<td>current()、user()、id()、check()</td>
+</tr>
+<tr>
+<td>权限</td>
+<td>PermissionManagerInterface</td>
+<td>allows()、denies()、check()</td>
+</tr>
+<tr>
+<td>配置</td>
+<td>SettingManagerInterface</td>
+<td>registerProvider、get、set</td>
+</tr>
+<tr>
+<td>文件</td>
+<td>FilesystemManagerInterface</td>
+<td>makeReference、locate、url</td>
+</tr>
+<tr>
+<td>审计</td>
+<td>AuditManagerInterface</td>
+<td>recordAction、record</td>
+</tr>
+<tr>
+<td>通知</td>
+<td>NotificationManagerInterface</td>
+<td>send</td>
+</tr>
+<tr>
+<td>后台</td>
+<td>AdminManagerInterface</td>
+<td>registerNavigationProvider、registerPageProvider</td>
+</tr>
+<tr>
+<td>插件</td>
+<td>PluginManagerInterface</td>
+<td>启用、禁用、发现</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2032">20.3.2 业务逻辑归属</h3>
+<table>
+<thead>
+<tr>
+<th>业务域</th>
+<th>归属</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商品、订单、库存、结算、支付</td>
+<td>宿主</td>
+<td>业务模型、业务规则、Filament 页面</td>
+</tr>
+<tr>
+<td>审计记录写入</td>
+<td>DBCore</td>
+<td>宿主调用 AuditManager，传入 context</td>
+</tr>
+<tr>
+<td>文件存储与 URL</td>
+<td>DBCore</td>
+<td>宿主调用 FilesystemManager，path 存入业务表</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2033">20.3.3 协作示例：订单退款审核</h3>
+<div class="highlight"><pre><span></span><code>宿主 RefundManager::approve($orderId)
+  ├── 业务逻辑：校验订单状态、更新订单、扣减库存（宿主）
+  ├── PermissionManager::can() 检查权限（DBCore）
+  └── AuditManager::record() 记录操作（DBCore）
+</code></pre></div>
+<hr />
+<h2 id="204">20.4 共享能力下沉与业务能力上浮</h2>
+<h3 id="2041">20.4.1 下沉准入条件（满足全部）</h3>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>工程判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不依赖业务模型</td>
+<td>代码中不出现 <code>use ...\Order</code>、<code>use ...\Product</code> 等</td>
+</tr>
+<tr>
+<td>不包含产品专属规则</td>
+<td>不包含订单状态机、库存扣减、结算分账、退款流程等</td>
+</tr>
+<tr>
+<td>被至少两个产品需要</td>
+<td>DBShop、DBMall、DBErp 中至少两个有明确需求</td>
+</tr>
+<tr>
+<td>属于基础设施范畴</td>
+<td>认证、权限、配置、文件、审计、通知、插件、Panel、导航</td>
+</tr>
+<tr>
+<td>无法在宿主实现</td>
+<td>无法通过 Contract 绑定、Event、Plugin 在宿主实现</td>
+</tr>
+</tbody>
+</table>
+<p><strong>结论</strong>：全部满足时，可考虑下沉。任一不满足则保留在宿主。</p>
+<h3 id="2042">20.4.2 上浮排除条件（满足任一）</h3>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>工程判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>依赖业务模型</td>
+<td>依赖 Order、Product、Merchant、Warehouse、Bill 等</td>
+</tr>
+<tr>
+<td>包含产品专属规则</td>
+<td>订单状态机、库存扣减、结算分账、退款流程、支付回调</td>
+</tr>
+<tr>
+<td>仅被单一产品使用</td>
+<td>且与产品业务强绑定</td>
+</tr>
+<tr>
+<td>可通过扩展点实现</td>
+<td>可通过 Contract 绑定、Event、Plugin 在宿主实现</td>
+</tr>
+</tbody>
+</table>
+<p><strong>结论</strong>：满足任一则保留在宿主。</p>
+<h3 id="2043">20.4.3 下沉决策流程</h3>
+<div class="highlight"><pre><span></span><code>新能力需求
+    │
+    ▼
+[1] 是否依赖业务模型？ ──是──► 保留在宿主
+    │ 否
+    ▼
+[2] 是否包含产品专属规则？ ──是──► 保留在宿主
+    │ 否
+    ▼
+[3] 是否被至少两个产品需要？ ──否──► 先放宿主，待多产品需求明确后再评估
+    │ 是
+    ▼
+[4] 是否可通过 Contract/Event/Plugin 在宿主实现？ ──是──► 优先宿主扩展
+    │ 否
+    ▼
+可考虑下沉到 DBCore
+</code></pre></div>
+<p><strong>原则</strong>：先放宿主层，宿主验证通过、多产品复用需求明确后，再考虑下沉。</p>
+<hr />
+<h2 id="205-dbcore">20.5 为什么 DBCore 不得迎合单一宿主</h2>
+<h3 id="2051">20.5.1 依赖方向破坏</h3>
+<p>DBCore 依赖宿主会导致：循环依赖、加载顺序不确定、单元测试无法隔离 DBCore、DBCore 无法独立发布。</p>
+<h3 id="2052">20.5.2 产品假设泄漏</h3>
+<p>若 DBCore 为 DBShop 定制订单退款逻辑、定义业务表、import 宿主 Order 模型，则 DBMall、DBErp 无法复用或被迫适配，DBCore 退化为单一宿主专属依赖。</p>
+<h3 id="2053">20.5.3 发布耦合</h3>
+<p>DBCore 升级影响所有宿主。单一宿主业务变更进入 DBCore 会迫使其他宿主被动适配，基础设施与业务耦合发布。</p>
+<h3 id="2054">20.5.4 正确做法</h3>
+<ul>
+<li>宿主差异化需求在宿主层实现，或通过 Contract 绑定、Event、Plugin、配置覆盖实现</li>
+<li>共性需求经至少两个产品验证后，以抽象、可配置方式下沉</li>
+<li>DBCore 不解析业务上下文含义，仅接收参数（如 <code>$context = ['order_id' =&gt; $id]</code>）</li>
+</ul>
+<hr />
+<h2 id="206">20.6 共性能力抽象与个性需求保留</h2>
+<table>
+<thead>
+<tr>
+<th>需求类型</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>多产品共用的基础设施能力</td>
+<td>抽象后下沉到 DBCore</td>
+</tr>
+<tr>
+<td>多产品共用但实现可配置</td>
+<td>抽象接口 + 默认实现，宿主可绑定自定义实现</td>
+</tr>
+<tr>
+<td>单一产品专属</td>
+<td>保留在宿主</td>
+</tr>
+<tr>
+<td>多产品需求类似但细节不同</td>
+<td>抽象共性到 DBCore，差异部分在宿主通过扩展点实现</td>
+</tr>
+</tbody>
+</table>
+<p><strong>共性能力抽象</strong>：通过 Contract 暴露、config 驱动、Event/Provider/Plugin 扩展、上下文参数化（宿主传入，DBCore 不解析业务含义）。</p>
+<p><strong>个性需求保留</strong>：在宿主实现；或通过 Contract 绑定、Event 监听、Plugin 注册、config 覆盖；宿主组合 DBCore 能力实现，不修改 DBCore 源码。</p>
+<hr />
+<h2 id="207">20.7 宿主扩展需求评估</h2>
+<h3 id="2071">20.7.1 评估清单</h3>
+<p>宿主提出「在 DBCore 中增加某能力」时，按以下清单逐项检查：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>通过</th>
+<th>不通过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不依赖业务模型</td>
+<td>继续</td>
+<td>拒绝，放宿主</td>
+</tr>
+<tr>
+<td>不包含产品专属规则</td>
+<td>继续</td>
+<td>拒绝，放宿主</td>
+</tr>
+<tr>
+<td>被至少两个产品需要</td>
+<td>继续</td>
+<td>先放宿主，待多产品需求明确后再评估</td>
+</tr>
+<tr>
+<td>属于基础设施范畴</td>
+<td>继续</td>
+<td>拒绝，放宿主</td>
+</tr>
+<tr>
+<td>无法通过 Contract/Event/Plugin 在宿主实现</td>
+<td>可考虑下沉</td>
+<td>优先宿主扩展</td>
+</tr>
+</tbody>
+</table>
+<p><strong>结论</strong>：全部通过且无法在宿主实现时，才考虑在 DBCore 中实现。任一不通过则放宿主。</p>
+<h3 id="2072">20.7.2 评估结论示例</h3>
+<table>
+<thead>
+<tr>
+<th>需求</th>
+<th>结论</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在 DBCore 中增加订单退款审核逻辑</td>
+<td>拒绝</td>
+<td>依赖 Order，产品专属规则</td>
+</tr>
+<tr>
+<td>在 DBCore 中增加「审计支持自定义字段」扩展点</td>
+<td>可考虑</td>
+<td>多产品可能需要，属于基础设施扩展，需多产品验证</td>
+</tr>
+<tr>
+<td>在 DBCore 中增加 DBShop 专属配置项</td>
+<td>拒绝</td>
+<td>仅单一产品需要</td>
+</tr>
+<tr>
+<td>在 DBCore 中增加通用「操作确认」弹窗组件</td>
+<td>可考虑</td>
+<td>不依赖业务模型，需多产品验证</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="208">20.8 宿主差异化需求处理</h2>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>适用场景</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宿主层实现</td>
+<td>个性需求、业务强绑定</td>
+<td>在宿主实现，调用 DBCore 能力</td>
+</tr>
+<tr>
+<td>Contract 绑定</td>
+<td>替换默认实现</td>
+<td>宿主实现接口，在 ServiceProvider 中 bind</td>
+</tr>
+<tr>
+<td>Event 监听</td>
+<td>响应核心事件、注入逻辑</td>
+<td>宿主监听 DBCore 事件</td>
+</tr>
+<tr>
+<td>Plugin 注册</td>
+<td>插件能力、菜单、权限、配置</td>
+<td>通过 Plugin Manifest + Provider 注册</td>
+</tr>
+<tr>
+<td>配置覆盖</td>
+<td>调整默认行为</td>
+<td>宿主发布配置后覆盖 DBCore 默认值</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>需求示例</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自定义权限检查逻辑</td>
+<td>实现 PermissionDriverInterface，绑定到 IoC</td>
+</tr>
+<tr>
+<td>插件启用时执行额外初始化</td>
+<td>监听 PluginEnabled 事件</td>
+</tr>
+<tr>
+<td>不同的审计存储后端</td>
+<td>实现 AuditLoggerInterface，绑定到 IoC</td>
+</tr>
+<tr>
+<td>额外的后台菜单分组</td>
+<td>通过 AdminNavigationProvider 注册</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="209">20.9 推荐做法 / 不推荐做法 / 禁止做法</h2>
+<h3 id="2091">20.9.1 推荐做法</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新增功能前</td>
+<td>按 20.4.1、20.4.2 逐项检查，全部满足准入且不满足排除时考虑下沉</td>
+</tr>
+<tr>
+<td>使用 DBCore</td>
+<td>注入 AuthManagerInterface、PermissionManagerInterface 等 Contract，通过公开方法调用</td>
+</tr>
+<tr>
+<td>扩展 DBCore</td>
+<td>使用 Contract 绑定、Event 监听、Plugin 注册</td>
+</tr>
+<tr>
+<td>业务需要审计</td>
+<td>业务代码调用 AuditManager::record()，传入 context</td>
+</tr>
+<tr>
+<td>业务需要文件存储</td>
+<td>业务代码调用 FilesystemManager，将 path/identifier 存入业务表</td>
+</tr>
+<tr>
+<td>宿主差异化需求</td>
+<td>在宿主层实现，或通过 Contract 绑定、Event、Plugin、config 覆盖实现</td>
+</tr>
+<tr>
+<td>提出扩展需求</td>
+<td>先评估是否可通过扩展点实现，再按 20.7.1 清单评估</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2092">20.9.2 不推荐做法</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>做法</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>判断功能归属</td>
+<td>仅以「多个产品都用得到」为依据</td>
+<td>需同时满足：属于基础设施、不依赖业务模型、不包含产品专属规则</td>
+</tr>
+<tr>
+<td>使用 DBCore</td>
+<td>依赖 DatabaseAuditLogger、SpatiePermissionDriver 等内部类</td>
+<td>内部实现可能变更，不保证兼容</td>
+</tr>
+<tr>
+<td>扩展 DBCore</td>
+<td>通过继承 DBCore 内部类扩展</td>
+<td>应使用 Contract 绑定或 Event</td>
+</tr>
+<tr>
+<td>处理差异化需求</td>
+<td>要求 DBCore 增加 <code>if (isDBShop())</code> 等分支</td>
+<td>破坏多宿主复用</td>
+</tr>
+<tr>
+<td>提出扩展需求</td>
+<td>未验证多产品需求即要求下沉</td>
+<td>可能导致不必要的抽象与耦合</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2093">20.9.3 禁止做法</h3>
+<table>
+<thead>
+<tr>
+<th>做法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在 DBCore 中定义 Order、Product、Merchant 等业务模型</td>
+<td>业务模型属于宿主</td>
+</tr>
+<tr>
+<td>在 DBCore 中实现订单状态机、库存扣减、结算分账</td>
+<td>业务规则属于宿主</td>
+</tr>
+<tr>
+<td>在 DBCore 中实现支付回调、退款审核等业务流程</td>
+<td>业务流程属于宿主</td>
+</tr>
+<tr>
+<td>在 DBCore 的 Filament 页面中嵌入商品管理、订单管理</td>
+<td>业务后台页面属于宿主</td>
+</tr>
+<tr>
+<td>让 DBCore 依赖宿主（import 宿主类、读取宿主专属配置）</td>
+<td>依赖方向只能为：宿主 → DBCore</td>
+</tr>
+<tr>
+<td>在 DBCore 中创建 orders、products、merchants、bills 等业务表</td>
+<td>业务表属于宿主，DBCore 仅使用 core_ 前缀表</td>
+</tr>
+<tr>
+<td>在 DBCore 中为单一宿主增加专属逻辑或配置</td>
+<td>破坏多宿主复用</td>
+</tr>
+<tr>
+<td>修改 DBCore 源码以迁就单一宿主需求</td>
+<td>应通过扩展点或宿主层实现</td>
+</tr>
+<tr>
+<td>宿主直接 new 或 import DBCore 内部类</td>
+<td>应注入 Contract 或 Manager</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2094">20.9.4 常见误解对照</h3>
+<table>
+<thead>
+<tr>
+<th>误解</th>
+<th>正确理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DBCore 是「商城核心」或「ERP 核心」</td>
+<td>DBCore 是共享基础设施层，不包含商城或 ERP 业务</td>
+</tr>
+<tr>
+<td>DBCore 负责「后台功能」</td>
+<td>DBCore 负责后台基础设施（Panel、导航、认证、权限），业务后台由宿主实现</td>
+</tr>
+<tr>
+<td>DBCore 提供「订单管理」</td>
+<td>DBCore 不提供订单管理，由宿主实现</td>
+</tr>
+<tr>
+<td>「多个产品都用得到」就可以下沉</td>
+<td>需同时满足：属于基础设施、不依赖业务模型、不包含产品专属规则</td>
+</tr>
+<tr>
+<td>宿主需求紧急时可以直接改 DBCore</td>
+<td>应通过扩展点或宿主层实现</td>
+</tr>
+<tr>
+<td>差异化需求只能改 DBCore</td>
+<td>应通过 Contract 绑定、Event、Plugin、config 覆盖在宿主实现</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2010">20.10 新宿主接入检查清单</h2>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不使 DBCore 依赖宿主</td>
+<td>不在 DBCore 中 import 宿主类或读取宿主专属配置</td>
+</tr>
+<tr>
+<td>业务表独立</td>
+<td>业务表由宿主维护，DBCore 仅使用 core_ 前缀表</td>
+</tr>
+<tr>
+<td>业务配置独立</td>
+<td>业务配置放宿主 config/ 或通过 Setting Provider 注册</td>
+</tr>
+<tr>
+<td>扩展通过扩展点</td>
+<td>使用 Contract 绑定、Event 监听、Plugin 注册，不修改 DBCore 源码</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2011">20.11 小结</h2>
+<table>
+<thead>
+<tr>
+<th>要点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分层关系</td>
+<td>宿主 → DBCore → 框架层；DBCore 不依赖宿主</td>
+</tr>
+<tr>
+<td>下沉原则</td>
+<td>满足 20.4.1 准入条件（全部）才考虑下沉</td>
+</tr>
+<tr>
+<td>上浮原则</td>
+<td>满足 20.4.2 排除条件（任一）则保留在宿主</td>
+</tr>
+<tr>
+<td>不迎合单一宿主</td>
+<td>DBCore 面向产品族群，差异化需求在宿主或通过扩展点实现</td>
+</tr>
+<tr>
+<td>需求评估</td>
+<td>按 20.7.1 清单评估，扩展点优先，多产品验证后再下沉</td>
+</tr>
+<tr>
+<td>推荐/禁止</td>
+<td>遵循 20.9.1，避免 20.9.2，禁止 20.9.3</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var tab,labels=set.querySelector(".tabbed-labels");for(tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+            回到页面顶部
+          </button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link"], "search": "../assets/javascripts/workers/search.dfff1995.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.dff1b7c8.min.js"></script>
+      
+    
+  </body>
+</html>
