@@ -1,6 +1,6 @@
-# DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）验收清单
+# DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）验收清单（修订正式版）
 
-**文档版本**: 正式版  
+**文档版本**: 修订正式版  
 **验收日期**: 2026 年 3 月 19 日  
 **适用分支**: `main`
 
@@ -277,3 +277,30 @@
 - Notification：Database / Mail 渠道的完整测试（依赖 `core_notifications` 表 Migration）
 - Filesystem：云存储驱动适配（OSS / S3）
 - Admin：Filament Resource 页面注册（依赖 Filament Panel 启动）
+
+---
+
+## 10. 进入第三批前确认项
+
+- [x] **公共 API 基本稳定**：Audit / Notification / Filesystem / Admin 的 Contracts 和 Manager 方法签名已稳定
+- [x] **未恢复 `*Service.php` 占位骨架**：仓库中未出现已删除的 `*Service.php` 占位文件
+- [x] **未出现 deprecated 代理文件回流**：未发现已清理的废弃代理文件被重新引入
+- [x] **未横向铺大量空骨架类**：新增类均有明确职责与实现
+- [x] **测试与文档已收口**：全量回归通过，文档与代码一致
+
+---
+
+## 11. 建议通过标准
+
+**通过条件**：
+
+1. 第 3 ~ 6 节所有验收项标记为 `[x]`
+2. 第 7 节全量回归测试通过
+3. 第 8 节职责边界确认满足
+4. 第 10 节进入第三批前确认项全部满足
+
+**结论**：
+
+基于当前仓库 `main` 分支的真实代码、测试结果和文档状态，DBCore 第三阶段第二批（Audit / Notification / Filesystem / Admin）已完成既定目标。全量回归 262 tests passed（第二批完成时），文档与代码一致。
+
+**建议结论：通过验收，第三阶段第二批开发任务完成，可正式启动第三批模块开发。**
