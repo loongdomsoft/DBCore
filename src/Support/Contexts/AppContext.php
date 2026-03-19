@@ -73,7 +73,7 @@ class AppContext implements ContextInterface
      */
     public function isProduction(): bool
     {
-        return $this->env === 'production';
+        return $this->environment === 'production';
     }
 
     /**
