@@ -20,7 +20,10 @@ use DBCore\Filesystem\Support\DefaultFileLocator;
 use DBCore\Filesystem\Support\DefaultFileUrlResolver;
 use DBCore\Auth\AuthManager;
 use DBCore\Auth\LaravelCurrentUserResolver;
+use DBCore\Auth\LaravelIdentityResolver;
+use DBCore\Auth\Contracts\AuthManagerInterface;
 use DBCore\Auth\Contracts\CurrentUserResolverInterface;
+use DBCore\Auth\Contracts\IdentityResolverInterface;
 use DBCore\Permission\PermissionManager;
 use DBCore\Permission\Drivers\SpatiePermissionDriver;
 use DBCore\Permission\Contracts\PermissionDriverInterface;
@@ -184,8 +187,16 @@ class DBCoreServiceProvider extends ServiceProvider
             LaravelCurrentUserResolver::class
         );
 
-        // AuthManager 单例：构造函数依赖 LaravelAuth + CurrentUserResolverInterface，由容器自动注入
+        // IdentityResolverInterface -> LaravelIdentityResolver
+        // LaravelIdentityResolver 依赖 CurrentUserResolverInterface，将 Authenticatable 转为 CurrentIdentity
+        $this->app->singleton(
+            IdentityResolverInterface::class,
+            LaravelIdentityResolver::class
+        );
+
+        // AuthManager 单例：构造函数依赖 LaravelAuth + CurrentUserResolverInterface + IdentityResolverInterface，由容器自动注入
         $this->app->singleton(AuthManager::class);
+        $this->app->singleton(AuthManagerInterface::class, AuthManager::class);
 
         // PermissionDriverInterface -> SpatiePermissionDriver
         // 绑定层不在容器解析阶段抛出异常，以保证启动链不中断。

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DBCore\Auth\Exceptions;
 
-use RuntimeException;
+use DBCore\Auth\Exceptions\AuthException;
 
 /**
  * 未认证异常
@@ -19,9 +19,9 @@ use RuntimeException;
  * 设计说明：
  * - HTTP 层应将本异常转换为 401 Unauthorized 响应
  * - 包含 guard 字段，便于多 guard 场景下定向到正确的登录入口
- * - 继承 RuntimeException，属于非受检异常
+ * - 继承 AuthException，便于宿主统一捕获认证相关异常
  */
-class UnauthenticatedException extends RuntimeException
+class UnauthenticatedException extends AuthException
 {
     /**
      * 触发本异常时对应的 guard 名称

@@ -7,7 +7,10 @@ namespace DBCore\Auth;
 use Illuminate\Auth\AuthManager as LaravelAuth;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
+use DBCore\Auth\Contracts\AuthManagerInterface;
 use DBCore\Auth\Contracts\CurrentUserResolverInterface;
+use DBCore\Auth\Contracts\IdentityResolverInterface;
+use DBCore\Auth\Data\CurrentIdentity;
 
 /**
  * 认证模块管理器
@@ -16,6 +19,7 @@ use DBCore\Auth\Contracts\CurrentUserResolverInterface;
  *
  * 职责范围（严格限定）：
  * - 提供认证上下文的统一只读访问入口
+ * - current() 返回 CurrentIdentity 轻量数据对象，供后台基础认证适配使用
  * - 代理 user()、id()、check()、guest() 至 CurrentUserResolverInterface
  * - guard() 透传至 Laravel AuthManager，允许调用方切换 guard 上下文
  *
@@ -27,7 +31,7 @@ use DBCore\Auth\Contracts\CurrentUserResolverInterface;
  * AuthManager 由 DBCoreServiceProvider 以单例形式绑定到 IoC 容器，
  * 其他模块通过依赖注入获取实例，不应直接 new AuthManager()。
  */
-class AuthManager
+class AuthManager implements AuthManagerInterface
 {
     /**
      * Laravel 原生认证管理器实例
@@ -40,15 +44,37 @@ class AuthManager
     protected CurrentUserResolverInterface $resolver;
 
     /**
+     * 当前身份解析器，负责将认证状态转为 CurrentIdentity
+     */
+    protected IdentityResolverInterface $identityResolver;
+
+    /**
      * 构造认证模块管理器实例
      *
-     * @param LaravelAuth                  $auth     Laravel AuthManager，由 IoC 容器自动注入
-     * @param CurrentUserResolverInterface $resolver 当前用户解析器，由 IoC 容器自动注入
+     * @param LaravelAuth                   $auth              Laravel AuthManager，由 IoC 容器自动注入
+     * @param CurrentUserResolverInterface  $resolver          当前用户解析器，由 IoC 容器自动注入
+     * @param IdentityResolverInterface     $identityResolver  当前身份解析器，由 IoC 容器自动注入
      */
-    public function __construct(LaravelAuth $auth, CurrentUserResolverInterface $resolver)
+    public function __construct(
+        LaravelAuth $auth,
+        CurrentUserResolverInterface $resolver,
+        IdentityResolverInterface $identityResolver,
+    ) {
+        $this->auth              = $auth;
+        $this->resolver          = $resolver;
+        $this->identityResolver  = $identityResolver;
+    }
+
+    /**
+     * 返回当前已认证的身份数据对象
+     *
+     * 未认证时返回 null；已认证时返回包含 id、name、guard 等信息的 CurrentIdentity。
+     *
+     * @return CurrentIdentity|null
+     */
+    public function current(): ?CurrentIdentity
     {
-        $this->auth     = $auth;
-        $this->resolver = $resolver;
+        return $this->identityResolver->resolve();
     }
 
     /**
@@ -113,5 +139,26 @@ class AuthManager
     {
         // 透传至 Laravel AuthManager，由其负责 guard 实例的解析与缓存
         return $this->auth->guard($name);
+    }
+
+    /**
+     * 返回当前请求的认证上下文值对象
+     *
+     * 已认证时返回包含 userId、guard 等信息的上下文；未认证时返回游客上下文。
+     *
+     * @param  string|null $guard guard 名称；null 使用 config('dbcore.auth.guard')
+     * @return AuthContext
+     */
+    public function context(?string $guard = null): AuthContext
+    {
+        $guard = $guard ?? config('dbcore.auth.guard', 'web');
+        if ($this->resolver->check($guard)) {
+            $id = $this->resolver->id($guard);
+            if ($id !== null) {
+                return AuthContext::forUser($id, $guard);
+            }
+        }
+
+        return AuthContext::guest($guard);
     }
 }

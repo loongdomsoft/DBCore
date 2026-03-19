@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DBCore\Auth\Exceptions;
 
-use RuntimeException;
+use DBCore\Auth\Exceptions\AuthException;
 
 /**
  * 认证失败异常
@@ -21,9 +21,9 @@ use RuntimeException;
  * - 与 UnauthenticatedException 的区别：本异常用于"主动登录失败"，
  *   UnauthenticatedException 用于"未登录就访问受保护资源"
  * - 调用方可通过 getReason() 获取失败原因标识，用于国际化错误提示
- * - 继承 RuntimeException，属于非受检异常
+ * - 继承 AuthException，便于宿主统一捕获认证相关异常
  */
-class AuthenticationException extends RuntimeException
+class AuthenticationException extends AuthException
 {
     /**
      * 认证失败的原因标识

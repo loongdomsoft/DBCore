@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DBCore\Tests\Feature\Auth;
 
 use DBCore\Auth\AuthManager;
+use DBCore\Auth\Data\CurrentIdentity;
 use DBCore\Tests\TestCase;
 use Illuminate\Contracts\Auth\Authenticatable;
 
@@ -143,6 +144,64 @@ class AuthManagerTest extends TestCase
         $guard = $this->manager->guard('web');
 
         $this->assertInstanceOf(\Illuminate\Contracts\Auth\Guard::class, $guard);
+    }
+
+    // -----------------------------------------------------------------------
+    // context()
+    // -----------------------------------------------------------------------
+
+    /**
+     * 未认证时 context() 应返回游客上下文
+     */
+    public function test_context_returns_guest_when_unauthenticated(): void
+    {
+        $context = $this->manager->context();
+
+        $this->assertInstanceOf(\DBCore\Auth\AuthContext::class, $context);
+        $this->assertTrue($context->isGuest());
+        $this->assertNull($context->userId);
+    }
+
+    /**
+     * 已认证时 context() 应返回包含 userId 的上下文
+     */
+    public function test_context_returns_for_user_when_authenticated(): void
+    {
+        $this->actingAs($this->makeFakeUser(42));
+
+        $context = $this->manager->context();
+
+        $this->assertInstanceOf(\DBCore\Auth\AuthContext::class, $context);
+        $this->assertFalse($context->isGuest());
+        $this->assertSame(42, $context->userId);
+    }
+
+    // -----------------------------------------------------------------------
+    // current()
+    // -----------------------------------------------------------------------
+
+    /**
+     * 未认证时 current() 应返回 null
+     */
+    public function test_current_returns_null_when_unauthenticated(): void
+    {
+        $identity = $this->manager->current();
+
+        $this->assertNull($identity);
+    }
+
+    /**
+     * 已认证时 current() 应返回 CurrentIdentity 且 id 正确
+     */
+    public function test_current_returns_identity_when_authenticated(): void
+    {
+        $this->actingAs($this->makeFakeUser(42));
+
+        $identity = $this->manager->current();
+
+        $this->assertInstanceOf(CurrentIdentity::class, $identity);
+        $this->assertTrue($identity->isAuthenticated());
+        $this->assertSame(42, $identity->getId());
     }
 
     // -----------------------------------------------------------------------

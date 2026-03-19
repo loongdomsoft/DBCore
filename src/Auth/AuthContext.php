@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DBCore\Auth;
 
 use DateTimeImmutable;
+use DBCore\Support\Contracts\ContextInterface;
 
 /**
  * 认证上下文值对象
@@ -23,8 +24,9 @@ use DateTimeImmutable;
  * - 不可变值对象，所有属性在构造后不可修改
  * - 提供 guest() 工厂方法快速创建游客上下文
  * - AuthManager 在认证成功后构建并缓存本对象，供请求生命周期内复用
+ * - 实现 ContextInterface，与 Support 基线统一
  */
-final class AuthContext
+final class AuthContext implements ContextInterface
 {
     /**
      * 构造认证上下文实例

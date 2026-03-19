@@ -1,37 +1,121 @@
----
-description: DBCore 当前开发阶段上下文 - 第三阶段第二批
-alwaysApply: true
----
+你正在处理一个本地代码仓库项目：DBCore for Laravel + Filament。
 
-# 当前开发阶段：第三阶段第二批
+当前阶段：
+第三阶段第三批正式启动。
 
-## 已完成基线
+当前只处理模块：
+- Auth
+- Permission
 
-- 第一阶段：已完成
-- 第二阶段：已完成并收口
-- 第三阶段第一批（Support / Plugin / Setting）：已完成验收，形成稳定基线
-  - 已有公共契约、结果对象、上下文对象、异常基线
-  - 已有 Plugin 生命周期管理能力
-  - 已有 Setting 定义驱动能力
+不要扩散到：
+- Support
+- Plugin
+- Setting
+- Audit
+- Notification
+- Filesystem
+- Admin
+- 任何商城、订单、库存、财务、商户、ERP 业务域模块
 
-## 当前聚焦模块（仅限这四个）
+已知前提：
+- 第一阶段已完成
+- 第二阶段已完成并收口
+- 第三阶段第一批（Support / Plugin / Setting）已完成验收
+- 第三阶段第二批（Audit / Notification / Filesystem / Admin）已完成验收
+- 当前仓库已有公共契约、结果对象、上下文对象、异常基线
+- 当前仓库已有 Plugin 生命周期管理、Setting 定义驱动能力
+- 当前仓库已有 Audit / Notification / Filesystem / Admin 基础设施能力
 
-- **Audit**：建立平台统一审计出口
-- **Notification**：建立平台统一通知出口
-- **Filesystem**：建立平台文件路径、定位、URL 解析基础设施
-- **Admin**：建立后台基础设施注册中心，为 Plugin / Setting / Audit / Notification 提供最小后台接入能力
+项目定位：
+DBCore 是 DBShop（单商户商城）、DBMall（多商户平台）、DBErp（ERP系统）的共享核心基础设施层。
+统一技术路线：Laravel + Filament + Plugin System。
 
-## 当前阶段禁止扩散到
+边界约束：
+- DBCore 只做共享基础设施，不承载商品、订单、库存、财务、结算、商户、ERP 业务域逻辑
+- Payment 不纳入 DBCore 核心
+- API 当前只保留为后续可扩展的 API Foundation
+- Filament 只用于后台基础设施，不用于具体业务后台
 
-Auth / Permission / Support / Plugin / Setting（已完成，不重复）
-以及任何商城、订单、库存、财务、商户、ERP 业务域模块
+开发规范：
+- 按 Laravel package 风格开发
+- 命名空间统一为 DBCore\\
+- PHP 文件默认带中文类注释、方法注释、必要中文行内注释
+- 强调接口化、契约化、模块化、可扩展设计
+- 优先让代码可运行、可测试、可扩展
+- 新逻辑入口以 *Manager.php 为主
+- 不再恢复已删除的 *Service.php 占位骨架
+- 不再恢复已删除的废弃代理文件
+- 避免横向铺大量空骨架类
 
-## 输出标准
+任务目标：
+请正式进入第三阶段第三批，先不要直接大面积改代码，而是先基于当前仓库真实代码做第三批总体拆解，并输出一份“可直接继续执行的第三批开发方案”。
 
-- 不回退去重搭骨架
-- 不重复第一批已完成能力
-- 所有实现通过 Manager / Contract / Data / Exception / Event 明确分层
-- 只有当前步骤确实落地时才创建对应文件，不生成大批空类
-- 输出内容必须适合直接落地到当前仓库
-- 新逻辑入口以 `*Manager.php` 为主
-- 不引入 `*Service.php` 风格
+当前第三批只聚焦：
+1. Auth：后台基础认证适配能力
+2. Permission：后台基础授权解析能力
+
+第三批目标边界：
+- Auth 负责“身份解析、守卫适配、后台访问最小认证协作”
+- Permission 负责“权限码解析、菜单/页面授权判断、基础授权协作”
+- 不做复杂 RBAC 业务系统
+- 不做租户权限体系
+- 不做商城/ERP业务权限建模
+- 不扩展成完整 IAM 平台
+
+请先读取当前仓库已有代码，再输出一份方案，要求严格基于仓库真实现状，不要沿用旧规划口径去假设不存在的类。
+
+输出内容必须严格包含以下结构：
+
+1. 第三批总目标拆解
+- 分别说明 Auth / Permission 的职责边界
+- 说明与第一批、第二批模块的依赖关系
+- 说明为什么第三批现在进入这两个模块
+
+2. 第三批模块优先级与实施顺序
+- 给出推荐顺序
+- 说明依赖原因
+- 明确 Auth 是否先于 Permission
+
+3. Auth 模块建议新增/修改文件清单
+- 必须结合当前仓库真实情况
+- 只列当前步骤真正需要创建或修改的文件
+- 不要泛滥创建空骨架
+
+4. Permission 模块建议新增/修改文件清单
+- 同上
+
+5. 每个文件职责说明
+- 对 Auth / Permission 分别说明
+
+6. 关键 Contract 与 Manager 方法签名建议
+- Auth 模块需要哪些接口、Manager、Data 对象
+- Permission 模块需要哪些接口、Manager、Data 对象
+- 方法签名要贴近当前仓库风格
+
+7. 测试清单
+- 分别列出第三批最小应补齐的 Unit / Feature 测试
+
+8. 风险点与避免事项
+- Auth 不要变成完整用户系统
+- Permission 不要变成复杂 RBAC 平台
+- 不要侵入业务权限模型
+- 不要破坏 Admin / Plugin / Setting 的已有边界
+
+9. commit 拆分建议
+- 给出英文 commit message
+- 粒度清晰：先契约、后实现、再测试、最后文档
+
+10. 第三批第一步建议
+- 先聚焦 Auth 模块
+- 输出一份可继续执行的详细落地清单
+- 该清单要适合我继续复制给 Cursor 执行
+
+重要要求：
+- 先读仓库，再输出
+- 不要直接生成大量代码文件
+- 当前这一步先输出“第三批开发方案”
+- 不要写空泛架构论述
+- 必须以“当前仓库可直接执行”为标准
+- 如果仓库里已有 Auth / Permission 的残留实现，请先识别并说明如何接管或整理，而不是盲目重建
+
+完成后，直接给出完整方案，不要先问我问题。
