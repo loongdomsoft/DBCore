@@ -42,12 +42,10 @@ use DBCore\Audit\Repositories\DatabaseAuditRepository;
 use DBCore\Audit\Contracts\AuditManagerInterface;
 use DBCore\Audit\Contracts\AuditRepositoryInterface;
 use DBCore\Contracts\AuditLoggerInterface;
-use DBCore\Notification\NotificationManager;
 use DBCore\Notification\Channels\DatabaseNotificationChannel;
 use DBCore\Notification\Channels\ArrayNotificationChannel;
-use DBCore\Notification\Managers\NotificationManager as NotificationManagerV2;
 use DBCore\Notification\Contracts\NotificationManagerInterface;
-use DBCore\Contracts\NotificationChannelInterface;
+use DBCore\Notification\Managers\NotificationManager as NotificationManager;
 use DBCore\Setting\Contracts\SettingManagerInterface as SettingDefinitionManagerInterface;
 use DBCore\Setting\Contracts\SettingRepositoryInterface as ScopedSettingRepositoryInterface;
 use DBCore\Setting\Managers\SettingManager as DefinitionSettingManager;
@@ -243,8 +241,8 @@ class DBCoreServiceProvider extends ServiceProvider
      * Auth / Permission / Admin 模块绑定已迁移至 registerCoreBindings()。
      * Audit / Notification 模块绑定在此处维护。
      *
-     * AuditLoggerInterface 和 NotificationChannelInterface 均使用闭包延迟绑定，
-     * 确保在容器首次解析时读取已完全合并（含宿主覆盖）的配置值。
+     * AuditLoggerInterface 使用闭包延迟绑定，确保在容器首次解析时读取
+     * 已完全合并（含宿主覆盖）的配置值。
      */
     protected function registerModuleBindings(): void
     {
@@ -268,7 +266,7 @@ class DBCoreServiceProvider extends ServiceProvider
         // 默认 Logger 在 bootModules() 阶段通过 addLogger() 注入
         $this->app->singleton(AuditManager::class);
 
-        // 第三阶段第二批：审计统一出口（Repository 模式）
+        // 审计统一出口（Repository 模式）
         $this->app->singleton(
             AuditRepositoryInterface::class,
             DatabaseAuditRepository::class
@@ -276,31 +274,13 @@ class DBCoreServiceProvider extends ServiceProvider
         $this->app->singleton(AuditManagerV2::class);
         $this->app->singleton(AuditManagerInterface::class, AuditManagerV2::class);
 
-        // NotificationChannelInterface：根据 config('dbcore.notification.default_channel') 动态选择频道实现
-        // 当前支持 'database'；新增频道时在 $map 中追加，无需修改其他代码
-        // 宿主如需完全替换频道，可在自身 ServiceProvider 中重新绑定此 Contract
-        $this->app->singleton(
-            NotificationChannelInterface::class,
-            function ($app) {
-                $map = [
-                    'database' => DatabaseNotificationChannel::class,
-                ];
-                $channel = config('dbcore.notification.default_channel', 'database');
-                $channelClass = $map[$channel] ?? DatabaseNotificationChannel::class;
-
-                return $app->make($channelClass);
-            }
-        );
-
-        // NotificationManager 单例：构造函数只含可选参数，容器自动解析
-        // 默认 Channel 在 bootModules() 阶段通过 addChannel() 注入
+        // NotificationManager 单例：启动时通过 registerChannel() 注入渠道实现
+        // 宿主插件可在 boot() 阶段调用 registerChannel() 追加自定义渠道
         $this->app->singleton(NotificationManager::class);
-
-        // 第三阶段第二批：通知统一出口（OperationResult 模式）
-        $this->app->singleton(NotificationManagerV2::class);
         $this->app->singleton(NotificationManagerInterface::class, function ($app) {
-            $manager = $app->make(NotificationManagerV2::class);
-            // 默认注册 array 渠道，便于测试与无数据库场景
+            $manager = $app->make(NotificationManager::class);
+            // 默认注册 database 渠道（持久化站内通知）和 array 渠道（测试用）
+            $manager->registerChannel($app->make(DatabaseNotificationChannel::class));
             $manager->registerChannel(new ArrayNotificationChannel());
             return $manager;
         });
@@ -416,13 +396,9 @@ class DBCoreServiceProvider extends ServiceProvider
             );
         }
 
-        // 通知模块启用时，将已绑定的默认 Channel 注入 NotificationManager
-        // addChannel() 签名：(NotificationChannelInterface $channel, string $name)
+        // 通知模块启用时，预热 NotificationManagerInterface 单例以完成渠道注册
         if (config('dbcore.modules.notification', true)) {
-            $this->app->make(NotificationManager::class)->addChannel(
-                $this->app->make(NotificationChannelInterface::class),
-                config('dbcore.notification.default_channel', 'database')
-            );
+            $this->app->make(NotificationManagerInterface::class);
         }
     }
 }
