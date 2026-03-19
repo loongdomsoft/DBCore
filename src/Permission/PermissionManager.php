@@ -6,6 +6,9 @@ namespace DBCore\Permission;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use DBCore\Permission\Contracts\PermissionDriverInterface;
+use DBCore\Permission\Contracts\PermissionManagerInterface;
+use DBCore\Permission\Contracts\PermissionResolverInterface;
+use DBCore\Permission\Data\PermissionCheckResult;
 
 /**
  * 权限模块管理器
@@ -28,9 +31,9 @@ use DBCore\Permission\Contracts\PermissionDriverInterface;
  *
  * 扩展方向：
  * - 替换驱动：重新绑定 PermissionDriverInterface 至自定义实现
- * - 宿主应用如未使用 Spatie，可实现纯 Laravel Gate 驱动并注册
+ * - 替换解析器：重新绑定 PermissionResolverInterface 至自定义实现
  */
-class PermissionManager
+class PermissionManager implements PermissionManagerInterface
 {
     /**
      * 权限驱动实例，封装具体的角色/权限检查逻辑
@@ -38,13 +41,46 @@ class PermissionManager
     protected PermissionDriverInterface $driver;
 
     /**
+     * 权限解析器，负责将权限码 + 上下文转为 PermissionCheckResult
+     */
+    protected PermissionResolverInterface $resolver;
+
+    /**
      * 构造权限模块管理器实例
      *
-     * @param PermissionDriverInterface $driver 权限驱动，由 IoC 容器自动注入
+     * @param PermissionDriverInterface   $driver   权限驱动，由 IoC 容器自动注入
+     * @param PermissionResolverInterface $resolver 权限解析器，由 IoC 容器自动注入
      */
-    public function __construct(PermissionDriverInterface $driver)
+    public function __construct(
+        PermissionDriverInterface $driver,
+        PermissionResolverInterface $resolver,
+    ) {
+        $this->driver   = $driver;
+        $this->resolver = $resolver;
+    }
+
+    /**
+     * 判断当前上下文是否允许指定权限
+     */
+    public function allows(string $permission, array $context = []): bool
     {
-        $this->driver = $driver;
+        return $this->resolver->resolve($permission, $context)->isAllowed();
+    }
+
+    /**
+     * 判断当前上下文是否拒绝指定权限
+     */
+    public function denies(string $permission, array $context = []): bool
+    {
+        return $this->resolver->resolve($permission, $context)->isDenied();
+    }
+
+    /**
+     * 执行权限判断并返回完整结果
+     */
+    public function check(string $permission, array $context = []): PermissionCheckResult
+    {
+        return $this->resolver->resolve($permission, $context);
     }
 
     /**

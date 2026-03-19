@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace DBCore\Tests\Feature\Permission;
 
 use DBCore\Permission\Contracts\PermissionDriverInterface;
+use DBCore\Permission\Contracts\PermissionResolverInterface;
+use DBCore\Permission\Data\PermissionCheckResult;
 use DBCore\Permission\Drivers\SpatiePermissionDriver;
 use DBCore\Permission\PermissionManager;
 use DBCore\Tests\TestCase;
@@ -20,6 +22,7 @@ use Mockery;
  * - hasRole()       角色检查是否委托至驱动
  * - hasPermission() 权限点检查是否委托至驱动
  * - getDriver()     driver 访问器
+ * - allows() / denies() / check() 基于 resolver 的权限判断
  *
  * 另附 SpatiePermissionDriver 降级路径专项断言：
  * - spatie/laravel-permission 未安装时 hasRole() 应返回 false
@@ -38,19 +41,25 @@ class PermissionManagerTest extends TestCase
     private PermissionDriverInterface $driver;
 
     /**
+     * 权限解析器 Mock 实例
+     */
+    private PermissionResolverInterface $resolver;
+
+    /**
      * 通用测试用 Authenticatable stub
      */
     private Authenticatable $user;
 
     /**
-     * 每个测试方法执行前：构建 mock driver 并注入 PermissionManager
+     * 每个测试方法执行前：构建 mock driver、resolver 并注入 PermissionManager
      */
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->driver  = Mockery::mock(PermissionDriverInterface::class);
-        $this->manager = new PermissionManager($this->driver);
+        $this->driver   = Mockery::mock(PermissionDriverInterface::class);
+        $this->resolver = Mockery::mock(PermissionResolverInterface::class);
+        $this->manager = new PermissionManager($this->driver, $this->resolver);
         $this->user    = Mockery::mock(Authenticatable::class);
     }
 
@@ -134,6 +143,55 @@ class PermissionManagerTest extends TestCase
     public function test_get_driver_returns_injected_driver(): void
     {
         $this->assertSame($this->driver, $this->manager->getDriver());
+    }
+
+    // -----------------------------------------------------------------------
+    // allows() / denies() / check()
+    // -----------------------------------------------------------------------
+
+    /**
+     * allows() 应委托 resolver 并返回 isAllowed 结果
+     */
+    public function test_allows_delegates_to_resolver_and_returns_allowed(): void
+    {
+        $this->resolver
+            ->shouldReceive('resolve')
+            ->once()
+            ->with('core.plugin.enable', [])
+            ->andReturn(PermissionCheckResult::allowed('core.plugin.enable'));
+
+        $this->assertTrue($this->manager->allows('core.plugin.enable'));
+    }
+
+    /**
+     * denies() 应委托 resolver 并返回 isDenied 结果
+     */
+    public function test_denies_delegates_to_resolver_and_returns_denied(): void
+    {
+        $this->resolver
+            ->shouldReceive('resolve')
+            ->once()
+            ->with('core.setting.delete', [])
+            ->andReturn(PermissionCheckResult::denied('core.setting.delete', '权限不足'));
+
+        $this->assertTrue($this->manager->denies('core.setting.delete'));
+    }
+
+    /**
+     * check() 应直接返回 resolver 的 resolve 结果
+     */
+    public function test_check_returns_resolver_result(): void
+    {
+        $expected = PermissionCheckResult::allowed('core.test.action');
+        $this->resolver
+            ->shouldReceive('resolve')
+            ->once()
+            ->with('core.test.action', ['user' => $this->user])
+            ->andReturn($expected);
+
+        $result = $this->manager->check('core.test.action', ['user' => $this->user]);
+
+        $this->assertSame($expected, $result);
     }
 
     // -----------------------------------------------------------------------

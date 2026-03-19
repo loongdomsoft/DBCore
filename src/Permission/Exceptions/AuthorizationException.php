@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DBCore\Permission\Exceptions;
 
-use RuntimeException;
+use DBCore\Permission\Exceptions\PermissionException;
 
 /**
  * 授权失败异常
@@ -20,9 +20,9 @@ use RuntimeException;
  * 设计说明：
  * - HTTP 层应将本异常转换为 403 Forbidden 响应
  * - ability 字段便于前端或日志定位具体被拒绝的操作
- * - 继承 RuntimeException，属于非受检异常
+ * - 继承 PermissionException，便于宿主统一捕获授权相关异常
  */
-class AuthorizationException extends RuntimeException
+class AuthorizationException extends PermissionException
 {
     /**
      * 被拒绝的操作标识

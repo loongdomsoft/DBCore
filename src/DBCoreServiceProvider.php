@@ -25,8 +25,10 @@ use DBCore\Auth\Contracts\AuthManagerInterface;
 use DBCore\Auth\Contracts\CurrentUserResolverInterface;
 use DBCore\Auth\Contracts\IdentityResolverInterface;
 use DBCore\Permission\PermissionManager;
+use DBCore\Permission\LaravelPermissionResolver;
 use DBCore\Permission\Drivers\SpatiePermissionDriver;
 use DBCore\Permission\Contracts\PermissionDriverInterface;
+use DBCore\Permission\Contracts\PermissionResolverInterface;
 use DBCore\Admin\AdminManager;
 use DBCore\Admin\Managers\AdminManager as AdminManagerV2;
 use DBCore\Admin\Contracts\AdminManagerInterface;
@@ -210,8 +212,16 @@ class DBCoreServiceProvider extends ServiceProvider
             SpatiePermissionDriver::class
         );
 
-        // PermissionManager 单例：构造函数依赖 PermissionDriverInterface，由容器自动注入
+        // PermissionResolverInterface -> LaravelPermissionResolver
+        // LaravelPermissionResolver 依赖 AuthManagerInterface + PermissionDriverInterface
+        $this->app->singleton(
+            PermissionResolverInterface::class,
+            LaravelPermissionResolver::class
+        );
+
+        // PermissionManager 单例：构造函数依赖 PermissionDriverInterface + PermissionResolverInterface，由容器自动注入
         $this->app->singleton(PermissionManager::class);
+        $this->app->singleton(\DBCore\Permission\Contracts\PermissionManagerInterface::class, PermissionManager::class);
 
         // PanelRegistry 单例：Admin 面板配置注册表
         $this->app->singleton(PanelRegistry::class);

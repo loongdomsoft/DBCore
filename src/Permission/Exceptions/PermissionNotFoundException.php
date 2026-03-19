@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DBCore\Permission\Exceptions;
 
-use RuntimeException;
+use DBCore\Permission\Exceptions\PermissionException;
 
 /**
  * 权限点不存在异常
@@ -21,9 +21,9 @@ use RuntimeException;
  * - 与 AuthorizationException 的区别：本异常表示"权限点本身不存在"，
  *   AuthorizationException 表示"权限点存在但主体不具有"
  * - permissionName 字段便于快速定位问题权限标识
- * - 继承 RuntimeException，属于非受检异常
+ * - 继承 PermissionException，便于宿主统一捕获授权相关异常
  */
-class PermissionNotFoundException extends RuntimeException
+class PermissionNotFoundException extends PermissionException
 {
     /**
      * 未找到的权限标识
