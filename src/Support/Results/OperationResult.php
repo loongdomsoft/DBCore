@@ -27,7 +27,7 @@ use DBCore\Support\Contracts\ResultInterface;
  * - data 承载操作产出的主体数据
  * - meta 承载附加元信息（如耗时、版本、追踪 ID）
  */
-class OperationResult implements ResultInterface
+final class OperationResult implements ResultInterface
 {
     /**
      * 构造操作结果实例
@@ -53,9 +53,9 @@ class OperationResult implements ResultInterface
      * @param array<string, mixed>  $data    操作产出数据
      * @param array<string, mixed>  $meta    附加元信息
      */
-    public static function success(string $message = '', array $data = [], array $meta = []): static
+    public static function success(string $message = '', array $data = [], array $meta = []): self
     {
-        return new static(true, 'success', $message, $data, $meta);
+        return new self(true, 'success', $message, $data, $meta);
     }
 
     /**
@@ -65,9 +65,9 @@ class OperationResult implements ResultInterface
      * @param array<string, mixed>  $data    失败时的上下文数据（可选）
      * @param array<string, mixed>  $meta    附加元信息
      */
-    public static function failure(string $message = '', array $data = [], array $meta = []): static
+    public static function failure(string $message = '', array $data = [], array $meta = []): self
     {
-        return new static(false, 'failure', $message, $data, $meta);
+        return new self(false, 'failure', $message, $data, $meta);
     }
 
     /**
@@ -79,10 +79,10 @@ class OperationResult implements ResultInterface
      * @param array<string, mixed>  $data    跳过时的上下文数据（可选）
      * @param array<string, mixed>  $meta    附加元信息
      */
-    public static function skipped(string $message = '', array $data = [], array $meta = []): static
+    public static function skipped(string $message = '', array $data = [], array $meta = []): self
     {
         // skipped 语义上不计为失败，因此 success 为 true
-        return new static(true, 'skipped', $message, $data, $meta);
+        return new self(true, 'skipped', $message, $data, $meta);
     }
 
     /**

@@ -27,41 +27,41 @@ class AdminInitializationException extends RuntimeException
      * @param  string $panelId 发生冲突的面板标识符
      * @return static
      */
-    public static function duplicatePanel(string $panelId): static
+    public static function duplicatePanel(string $panelId): self
     {
-        return new static("Admin 面板 [{$panelId}] 已注册，不允许重复注册。");
+        return new self("Admin 面板 [{$panelId}] 已注册，不允许重复注册。");
     }
 
     /**
      * 工厂方法：模块重复注册异常
      *
      * @param  string $moduleIdentifier 发生冲突的模块标识符
-     * @return static
+     * @return self
      */
-    public static function duplicateModule(string $moduleIdentifier): static
+    public static function duplicateModule(string $moduleIdentifier): self
     {
-        return new static("Admin 模块 [{$moduleIdentifier}] 已注册，不允许重复注册。");
+        return new self("Admin 模块 [{$moduleIdentifier}] 已注册，不允许重复注册。");
     }
 
     /**
      * 工厂方法：模块未找到异常
      *
      * @param  string $moduleIdentifier 未找到的模块标识符
-     * @return static
+     * @return self
      */
-    public static function moduleNotFound(string $moduleIdentifier): static
+    public static function moduleNotFound(string $moduleIdentifier): self
     {
-        return new static("Admin 模块 [{$moduleIdentifier}] 未注册或不存在。");
+        return new self("Admin 模块 [{$moduleIdentifier}] 未注册或不存在。");
     }
 
     /**
      * 工厂方法：后台上下文构建失败异常
      *
      * @param  string $reason 失败原因说明
-     * @return static
+     * @return self
      */
-    public static function contextBuildFailed(string $reason): static
+    public static function contextBuildFailed(string $reason): self
     {
-        return new static("Admin 上下文构建失败：{$reason}");
+        return new self("Admin 上下文构建失败：{$reason}");
     }
 }

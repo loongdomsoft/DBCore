@@ -20,9 +20,9 @@ class SettingDefinitionException extends SettingException
      *
      * @param string $key 发生冲突的设置键名
      */
-    public static function duplicateKey(string $key): static
+    public static function duplicateKey(string $key): self
     {
-        return new static("设置项定义 key [{$key}] 已存在，禁止重复注册。");
+        return new self("设置项定义 key [{$key}] 已存在，禁止重复注册。");
     }
 
     /**
@@ -30,8 +30,8 @@ class SettingDefinitionException extends SettingException
      *
      * @param string $reason 不合法的原因描述
      */
-    public static function invalidDefinition(string $reason): static
+    public static function invalidDefinition(string $reason): self
     {
-        return new static("设置项定义不合法：{$reason}");
+        return new self("设置项定义不合法：{$reason}");
     }
 }

@@ -56,9 +56,9 @@ class SettingItem
      * @param  array<string, mixed> $data 包含 key、value 等字段的关联数组
      * @return static
      */
-    public static function fromArray(array $data): static
+    public static function fromArray(array $data): self
     {
-        return new static(
+        return new self(
             key:         (string) ($data['key'] ?? ''),
             value:       $data['value'] ?? null,
             group:       (string) ($data['group'] ?? 'general'),
@@ -95,9 +95,9 @@ class SettingItem
      *
      * 原实例保持不变，遵循不可变值对象设计。
      */
-    public function withValue(mixed $value): static
+    public function withValue(mixed $value): self
     {
-        return new static(
+        return new self(
             key:         $this->key,
             value:       $value,
             group:       $this->group,

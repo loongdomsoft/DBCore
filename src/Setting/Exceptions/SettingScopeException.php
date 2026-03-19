@@ -21,9 +21,9 @@ class SettingScopeException extends SettingException
      * @param string $field 缺失的字段名
      * @param string $type  所属作用域类型标识
      */
-    public static function missingField(string $field, string $type): static
+    public static function missingField(string $field, string $type): self
     {
-        return new static("作用域类型 [{$type}] 的 scope 数组缺少必要字段 [{$field}]。");
+        return new self("作用域类型 [{$type}] 的 scope 数组缺少必要字段 [{$field}]。");
     }
 
     /**
@@ -31,8 +31,8 @@ class SettingScopeException extends SettingException
      *
      * @param string $type 未知的作用域类型值
      */
-    public static function unknownType(string $type): static
+    public static function unknownType(string $type): self
     {
-        return new static("未知的设置作用域类型 [{$type}]，当前支持：system、app、plugin。");
+        return new self("未知的设置作用域类型 [{$type}]，当前支持：system、app、plugin。");
     }
 }

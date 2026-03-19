@@ -46,9 +46,9 @@ class PluginState
      *
      * @param  array<string, mixed> $data
      */
-    public static function fromArray(array $data): static
+    public static function fromArray(array $data): self
     {
-        return new static(
+        return new self(
             name:        (string) ($data['name'] ?? ''),
             status:      (string) ($data['status'] ?? 'installed'),
             version:     isset($data['version']) ? (string) $data['version'] : null,
@@ -133,9 +133,9 @@ class PluginState
      *
      * @param string $status 新状态，建议使用 PluginStatus 枚举的 value
      */
-    public function withStatus(string $status): static
+    public function withStatus(string $status): self
     {
-        return new static(
+        return new self(
             name:        $this->name,
             status:      $status,
             version:     $this->version,

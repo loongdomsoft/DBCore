@@ -57,12 +57,12 @@ class PluginManifest
      * @param  array<string, mixed> $data
      * @return static
      */
-    public static function fromArray(array $data): static
+    public static function fromArray(array $data): self
     {
         // 将数据库存储的 status 字符串转换为枚举，找不到时默认 Installed
         $status = PluginStatus::tryFrom((string) ($data['status'] ?? '')) ?? PluginStatus::Installed;
 
-        return new static(
+        return new self(
             identifier:   (string) ($data['identifier'] ?? ''),
             name:         (string) ($data['name'] ?? ''),
             version:      (string) ($data['version'] ?? '0.0.0'),
@@ -96,9 +96,9 @@ class PluginManifest
      *
      * 原实例保持不变，遵循不可变值对象设计。
      */
-    public function withStatus(PluginStatus $status): static
+    public function withStatus(PluginStatus $status): self
     {
-        return new static(
+        return new self(
             identifier:   $this->identifier,
             name:         $this->name,
             version:      $this->version,
@@ -116,9 +116,9 @@ class PluginManifest
      *
      * 升级流程中用于更新版本号记录，原实例保持不变。
      */
-    public function withVersion(string $version): static
+    public function withVersion(string $version): self
     {
-        return new static(
+        return new self(
             identifier:   $this->identifier,
             name:         $this->name,
             version:      $version,

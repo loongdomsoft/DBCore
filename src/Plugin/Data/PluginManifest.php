@@ -49,9 +49,9 @@ class PluginManifest
      * @param  array<string, mixed> $data
      * @return static
      */
-    public static function fromArray(array $data): static
+    public static function fromArray(array $data): self
     {
-        return new static(
+        return new self(
             name:         (string) ($data['name'] ?? ''),
             version:      (string) ($data['version'] ?? '1.0.0'),
             description:  (string) ($data['description'] ?? ''),

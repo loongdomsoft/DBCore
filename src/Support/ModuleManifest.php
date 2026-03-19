@@ -91,9 +91,9 @@ class ModuleManifest
      *
      * 原实例保持不变，返回携带新状态的副本，遵循不可变值对象设计。
      */
-    public function withStatus(ModuleStatus $status): static
+    public function withStatus(ModuleStatus $status): self
     {
-        return new static(
+        return new self(
             identifier:  $this->identifier,
             name:        $this->name,
             version:     $this->version,
@@ -105,9 +105,9 @@ class ModuleManifest
     /**
      * 派生一个具有新版本号的模块清单实例
      */
-    public function withVersion(string $version): static
+    public function withVersion(string $version): self
     {
-        return new static(
+        return new self(
             identifier:  $this->identifier,
             name:        $this->name,
             version:     $version,
