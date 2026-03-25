@@ -140,7 +140,16 @@ class DBCoreServiceProvider extends ServiceProvider
     protected function registerCoreBindings(): void
     {
         // SupportManager 单例：提供应用上下文与模块清单管理能力
-        $this->app->singleton(SupportManager::class);
+        // 使用闭包工厂构造 AppContext，从 Laravel 容器获取基础上下文信息
+        $this->app->singleton(SupportManager::class, function ($app) {
+            $context = new \DBCore\Support\Contexts\AppContext(
+                config('app.name', 'DBCore'),
+                $app->environment(),
+                config('app.debug', false),
+                ['runningInConsole' => $app->runningInConsole()]
+            );
+            return new SupportManager($context);
+        });
 
         // SettingRepositoryInterface -> DatabaseSettingRepository（数据库驱动）
         // 宿主如需切换存储驱动，可在自身 ServiceProvider 中重新绑定此 Contract

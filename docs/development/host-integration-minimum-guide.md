@@ -38,7 +38,7 @@ DBCore 是 **共享基础设施层**，为 DBShop / DBMall / DBErp 等宿主系�
 |------|----------|
 | PHP | ^8.2 |
 | Laravel | ^12.0 |
-| Filament | ^3.0（可选，Admin 模块依赖） |
+| Filament | 以宿主实际依赖为准（Admin 模块依赖） |
 
 ### 2.2 添加 Composer 依赖
 

@@ -7,7 +7,7 @@
 |
 | 本文件是 DBCore for Laravel + Filament 的主配置入口。
 | 宿主应用执行 vendor:publish --tag=dbcore-config 后可在 config/dbcore.php
-| 中覆盖任意配置项，包内默认值通过 mergeConfigFrom() 兖底。
+| 中覆盖任意配置项，包内默认值通过 mergeConfigFrom() 兜底。
 |
 | 配置分组说明：
 |   enabled      — 包全局总开关
