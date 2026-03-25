@@ -50,6 +50,7 @@ use DBCore\Setting\Contracts\SettingManagerInterface as SettingDefinitionManager
 use DBCore\Setting\Contracts\SettingRepositoryInterface as ScopedSettingRepositoryInterface;
 use DBCore\Setting\Managers\SettingManager as DefinitionSettingManager;
 use DBCore\Setting\Repositories\ScopedSettingRepository;
+use DBCore\Commands\CheckCommand;
 
 /**
  * DBCore 核心服务提供者
@@ -102,6 +103,7 @@ class DBCoreServiceProvider extends ServiceProvider
             return;
         }
 
+        $this->bootCommands();
         $this->bootPublishing();
         $this->bootMigrations();
         $this->bootModules();
@@ -289,6 +291,20 @@ class DBCoreServiceProvider extends ServiceProvider
     // -----------------------------------------------------------------------
     // boot() 私有协调方法
     // -----------------------------------------------------------------------
+
+    /**
+     * 注册 Artisan 命令
+     *
+     * 仅在 CLI 环境下注册，避免对 HTTP 请求产生不必要的开销。
+     */
+    protected function bootCommands(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                CheckCommand::class,
+            ]);
+        }
+    }
 
     /**
      * 声明可发布的资产（仅 CLI 环境执行）

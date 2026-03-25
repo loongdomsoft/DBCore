@@ -227,6 +227,104 @@ class PluginManager
     }
 
     /**
+     * 格式化扫描错误信息，提供可读性更好的输出
+     *
+     * 将原始的错误数据结构转化为易于阅读的文本行数组，
+     * 包含插件位置、错误类型、关键信息等。
+     *
+     * 输出示例：
+     * [
+     *     '插件: /path/to/plugin-a',
+     *     '  ✗ plugin.json 文件不存在',
+     *     '插件: /path/to/plugin-b',
+     *     '  ✗ JSON 解析失败: Syntax error',
+     * ]
+     *
+     * @return list<string> 格式化后的错误行列表，无错误时返回空数组
+     */
+    public function formatScanErrors(): array
+    {
+        if (empty($this->scanErrors)) {
+            return [];
+        }
+
+        $lines = [];
+
+        foreach ($this->scanErrors as $pluginPath => $errors) {
+            // 提取插件目录名称（取路径最后一段）
+            $pluginName = basename($pluginPath);
+            $lines[] = "<fg=white>插件: {$pluginName}</> <fg=gray>({$pluginPath})</>";
+
+            foreach ($errors as $error) {
+                // 分类显示错误类型
+                $errorType = $this->classifyError($error);
+                $lines[] = "  <fg=red>✗</> [{$errorType}] {$error}";
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * 获取简洁的错误摘要
+     *
+     * 返回一行式摘要信息，适用于日志记录或简单提示。
+     *
+     * @return string 错误摘要，无错误时返回空字符串
+     */
+    public function scanErrorsSummary(): string
+    {
+        $count = count($this->scanErrors);
+
+        if ($count === 0) {
+            return '';
+        }
+
+        $pluginNames = array_map(
+            fn($path) => basename($path),
+            array_keys($this->scanErrors)
+        );
+
+        return sprintf(
+            '插件扫描发现 %d 个错误: %s',
+            $count,
+            implode(', ', $pluginNames)
+        );
+    }
+
+    /**
+     * 分类错误类型
+     *
+     * 根据错误信息内容识别错误类型，提供更清晰的分类标签。
+     */
+    protected function classifyError(string $error): string
+    {
+        $lowerError = strtolower($error);
+
+        if (str_contains($lowerError, 'not exist') || str_contains($lowerError, '不存在')) {
+            return '文件缺失';
+        }
+
+        if (str_contains($lowerError, 'json') || str_contains($lowerError, 'parse') || str_contains($lowerError, 'syntax')) {
+            return 'JSON 解析';
+        }
+
+        if (str_contains($lowerError, 'required') || str_contains($lowerError, '必填')) {
+            return '必填字段';
+        }
+
+        if (str_contains($lowerError, 'invalid') || str_contains($lowerError, '无效')) {
+            return '格式错误';
+        }
+
+        if (str_contains($lowerError, 'permission') || str_contains($lowerError, '权限')) {
+            return '权限问题';
+        }
+
+        return '扫描错误';
+    }
+
+    /**
      * 返回底层注册表实例
      *
      * 仅用于测试辅助或需要直接操作注册表的特殊场景。

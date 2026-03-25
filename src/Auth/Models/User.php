@@ -120,9 +120,12 @@ class User extends Authenticatable implements AuthenticatableInterface
      * Laravel SessionGuard 在调用本方法后会通过 updateRememberToken() 统一持久化，
      * 避免 save() 被重复触发。
      *
-     * @param string $value 新的 remember token
+     * 签名须与 {@see \Illuminate\Auth\Authenticatable::setRememberToken} 一致（不可收窄参数类型），
+     * 否则在 PHP 8.2+ 与 Laravel 11 下会触发 fatal。
+     *
+     * @param  mixed  $value  新的 remember token（框架传入字符串）
      */
-    public function setRememberToken(string $value): void
+    public function setRememberToken($value)
     {
         // 直接写入属性，跳过 fillable 守护（remember_token 不在 fillable 中）
         $this->attributes['remember_token'] = $value;

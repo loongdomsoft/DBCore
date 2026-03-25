@@ -61,8 +61,11 @@ interface AuthenticatableInterface
      *
      * 当用户选择"记住我"登录时，由认证提供者调用以更新持久化 token。
      *
-     * @param  string $value 新的 remember token 值
-     * @return void
+     * 方法签名故意与 Laravel {@see \Illuminate\Auth\Authenticatable::setRememberToken}
+     * 保持一致（参数无类型、无返回类型），以便具体模型可继承
+     * {@see \Illuminate\Foundation\Auth\User} 同时实现本接口，避免 PHP 报「与父类不兼容」。
+     *
+     * @param  mixed  $value  新的 remember token（框架侧通常为字符串）
      */
-    public function setRememberToken(string $value): void;
+    public function setRememberToken($value);
 }
