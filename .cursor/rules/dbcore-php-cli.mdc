@@ -1,0 +1,17 @@
+---
+description: 在本仓库执行 PHP/Composer 相关 Shell 时优先使用 Herd PHP 8.3
+alwaysApply: true
+---
+
+# DBCore：CLI 与 Agent 终端中的 PHP 版本
+
+本仓库主线为 **Laravel 13 + PHP 8.3+**；`composer.json` 已要求 `php ^8.3` 与 `illuminate/* ^13.0`。工作区在 `.vscode/settings.json` 中配置 Herd `php83` 路径。
+
+在 **Windows** 上通过 Shell 运行 `php`、`composer`、`pest`、`pint`、`phpstan` 时：
+
+1. **优先**使用环境变量 **`PHP_PATH`** 指向的 `php.exe`（若已设置）。
+2. 否则使用 **`%USERPROFILE%\.config\herd\bin\php83\php.exe`**（与 Herd 默认布局一致）。
+3. 在 **PowerShell** 中可在单条命令前临时调整 PATH，例如：  
+   `$env:Path = "$env:USERPROFILE\.config\herd\bin\php83;$env:Path"`，再调用 `php` / `composer`。
+
+不要在未确认版本的情况下假定系统 PATH 中的 `php` 为 8.3；若输出仍为 8.2，应显式使用上述路径或先修正 PATH。

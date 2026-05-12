@@ -4,6 +4,8 @@
 **本文引用的文件**
 - [DBCoreServiceProvider.php](file://src/DBCoreServiceProvider.php)
 - [composer.json](file://composer.json)
+- [CheckCommand.php](file://src/Commands/CheckCommand.php)
+- [PluginManager.php](file://src/Plugin/PluginManager.php)
 - [AuditLoggerInterface.php](file://src/Contracts/AuditLoggerInterface.php)
 - [PluginInterface.php](file://src/Contracts/PluginInterface.php)
 - [AdminManagerInterface.php](file://src/Admin/Contracts/AdminManagerInterface.php)
@@ -33,9 +35,9 @@
 - [SpatiePermissionDriver.php](file://src/Permission/Drivers/SpatiePermissionDriver.php)
 - [LocalFileStorage.php](file://src/Filesystem/Drivers/LocalFileStorage.php)
 - [LaravelFilesystemAdapter.php](file://src/Filesystem/Adapters/LaravelFilesystemAdapter.php)
-- [DefaultPathGenerator.php](file://src/Filesystem/Suport/DefaultPathGenerator.php)
-- [DefaultFileLocator.php](file://src/Filesystem/Suport/DefaultFileLocator.php)
-- [DefaultFileUrlResolver.php](file://src/Filesystem/Suport/DefaultFileUrlResolver.php)
+- [DefaultPathGenerator.php](file://src/Filesystem/Support/DefaultPathGenerator.php)
+- [DefaultFileLocator.php](file://src/Filesystem/Support/DefaultFileLocator.php)
+- [DefaultFileUrlResolver.php](file://src/Filesystem/Support/DefaultFileUrlResolver.php)
 - [PanelRegistry.php](file://src/Admin/PanelRegistry.php)
 - [NavigationRegistry.php](file://src/Admin/NavigationRegistry.php)
 - [SupportManager.php](file://src/Support/SupportManager.php)
@@ -124,11 +126,12 @@
 3. [核心组件](#核心组件)
 4. [架构总览](#架构总览)
 5. [详细组件分析](#详细组件分析)
-6. [依赖分析](#依赖分析)
-7. [性能考虑](#性能考虑)
-8. [故障排查指南](#故障排查指南)
-9. [结论](#结论)
-10. [附录](#附录)
+6. [诊断命令 API](#诊断命令-api)
+7. [依赖分析](#依赖分析)
+8. [性能考虑](#性能考虑)
+9. [故障排查指南](#故障排查指南)
+10. [结论](#结论)
+11. [附录](#附录)
 
 ## 简介
 本文件为 DBCore 的完整 API 参考文档，面向使用 DBCore 的开发者与集成者，系统梳理并记录以下内容：
@@ -137,8 +140,9 @@
 - 调用流程与最佳实践：方法签名、参数说明、返回值类型、异常处理与使用示例
 - 接口依赖关系、继承层次与实现要求
 - 与 Laravel 生态的集成点与配置项
+- **新增**：诊断命令 API，提供统一的 DBCore 接入状态诊断接口
 
-DBCore 通过统一的服务提供者完成模块绑定与引导，采用契约接口隔离实现细节，支持多模块协同与插件化扩展。
+DBCore 通过统一的服务提供者完成模块绑定与引导，采用契约接口隔离实现细节，支持多模块协同与插件化扩展。新增的诊断命令为开发者提供了便捷的故障排查工具。
 
 ## 项目结构
 DBCore 采用按功能域分层的模块化组织方式，核心模块包括：设置（Setting）、插件（Plugin）、文件系统（Filesystem）、认证（Auth）、权限（Permission）、审计（Audit）、通知（Notification）、后台（Admin）。服务提供者集中管理 IoC 绑定与模块引导。
@@ -148,6 +152,7 @@ graph TB
 subgraph "核心"
 SP["DBCoreServiceProvider<br/>注册/引导协调"]
 CFG["配置文件<br/>config/dbcore.php"]
+CMD["诊断命令<br/>CheckCommand"]
 end
 subgraph "模块"
 SET["设置模块<br/>SettingManager"]
@@ -167,12 +172,15 @@ SP --> PERM
 SP --> AUD
 SP --> NOTI
 SP --> ADM
+SP --> CMD
 CFG -.-> SP
+CMD -.-> PLG
 ```
 
 图表来源
 - [DBCoreServiceProvider.php:71-404](file://src/DBCoreServiceProvider.php#L71-L404)
 - [composer.json:23-28](file://composer.json#L23-L28)
+- [CheckCommand.php:34-87](file://src/Commands/CheckCommand.php#L34-L87)
 
 章节来源
 - [DBCoreServiceProvider.php:79-108](file://src/DBCoreServiceProvider.php#L79-L108)
@@ -196,7 +204,7 @@ CFG -.-> SP
   - 管理器接口：[FilesystemManagerInterface](file://src/Filesystem/Contracts/FilesystemManagerInterface.php)
   - 基础设施接口：[PathGeneratorInterface](file://src/Filesystem/Contracts/PathGeneratorInterface.php)，[FileLocatorInterface](file://src/Filesystem/Contracts/FileLocatorInterface.php)，[FileUrlResolverInterface](file://src/Filesystem/Contracts/FileUrlResolverInterface.php)
   - 数据对象：[FileMetadata:22-119](file://src/Filesystem/DTOs/FileMetadata.php#L22-L119)
-  - 实现：[LocalFileStorage](file://src/Filesystem/Drivers/LocalFileStorage.php)，[LaravelFilesystemAdapter](file://src/Filesystem/Adapters/LaravelFilesystemAdapter.php)，[DefaultPathGenerator](file://src/Filesystem/Suport/DefaultPathGenerator.php)，[DefaultFileLocator](file://src/Filesystem/Suport/DefaultFileLocator.php)，[DefaultFileUrlResolver](file://src/Filesystem/Suport/DefaultFileUrlResolver.php)
+  - 实现：[LocalFileStorage](file://src/Filesystem/Drivers/LocalFileStorage.php)，[LaravelFilesystemAdapter](file://src/Filesystem/Adapters/LaravelFilesystemAdapter.php)，[DefaultPathGenerator](file://src/Filesystem/Support/DefaultPathGenerator.php)，[DefaultFileLocator](file://src/Filesystem/Support/DefaultFileLocator.php)，[DefaultFileUrlResolver](file://src/Filesystem/Support/DefaultFileUrlResolver.php)
 
 - 认证与权限相关
   - 契约接口：[AuthManagerInterface:20-81](file://src/Auth/Contracts/AuthManagerInterface.php#L20-L81)，[PermissionManagerInterface:17-45](file://src/Permission/Contracts/PermissionManagerInterface.php#L17-L45)
@@ -245,19 +253,31 @@ CFG -.-> SP
 - [OperationResult.php:30-149](file://src/Support/Results/OperationResult.php#L30-L149)
 
 ## 架构总览
-DBCore 通过服务提供者集中完成配置合并、核心绑定与模块引导。模块间通过契约接口解耦，支持按需启用与替换实现。
+DBCore 通过服务提供者集中完成配置合并、核心绑定与模块引导。模块间通过契约接口解耦，支持按需启用与替换实现。新增的诊断命令作为 Artisan 命令提供统一的故障排查入口。
 
 ```mermaid
 classDiagram
 class DBCoreServiceProvider {
 +register() void
 +boot() void
--registerConfig() void
--registerCoreBindings() void
--registerModuleBindings() void
--bootPublishing() void
--bootMigrations() void
--bootModules() void
++bootCommands() void
++bootPublishing() void
++bootMigrations() void
++bootModules() void
+}
+class CheckCommand {
++handle() : int
+-checkConfiguration() void
+-checkModuleStatus() void
+-checkCoreBindings() void
+-checkDatabaseTables() void
+-checkModulesAvailability() void
+-checkPluginScan() void
+-outputSummary() void
+-outputPass(item, detail) void
+-outputWarn(item, detail) void
+-outputFail(item, detail) void
+-truncateMessage(message, maxLength) string
 }
 class AuditLoggerInterface
 class AuditManagerInterface
@@ -265,7 +285,12 @@ class AuditManager
 class DatabaseAuditLogger
 class DatabaseAuditRepository
 class PluginInterface
-class PluginManager
+class PluginManager {
++scanErrors() : array
++formatScanErrors() : array
++scanErrorsSummary() : string
+-classifyError(error) : string
+}
 class PluginLifecycle
 class PluginDiscoverer
 class PluginManifestReader
@@ -303,6 +328,16 @@ class PanelRegistry
 class NavigationRegistry
 class SupportManager
 class OperationResult
+DBCoreServiceProvider --> CheckCommand : "注册命令"
+CheckCommand --> PluginManager : "使用"
+CheckCommand --> Schema : "数据库检查"
+CheckCommand --> SupportManager : "依赖"
+CheckCommand --> SettingManager : "依赖"
+CheckCommand --> AuthManagerInterface : "依赖"
+CheckCommand --> PermissionManagerInterface : "依赖"
+CheckCommand --> SettingRepositoryInterface : "依赖"
+CheckCommand --> AuditLoggerInterface : "依赖"
+CheckCommand --> NotificationManagerInterface : "依赖"
 DBCoreServiceProvider --> AuditLoggerInterface : "绑定/解析"
 DBCoreServiceProvider --> AuditManagerInterface : "绑定/解析"
 DBCoreServiceProvider --> PluginInterface : "绑定/解析"
@@ -343,10 +378,11 @@ SupportManager --> OperationResult : "支撑"
 
 图表来源
 - [DBCoreServiceProvider.php:138-287](file://src/DBCoreServiceProvider.php#L138-L287)
+- [CheckCommand.php:34-402](file://src/Commands/CheckCommand.php#L34-L402)
 - [AuditManager.php](file://src/Audit/Managers/AuditManager.php)
 - [DatabaseAuditLogger.php](file://src/Audit/Loggers/DatabaseAuditLogger.php)
 - [DatabaseAuditRepository.php](file://src/Audit/Repositories/DatabaseAuditRepository.php)
-- [PluginManager.php](file://src/Plugin/PluginManager.php)
+- [PluginManager.php:224-293](file://src/Plugin/PluginManager.php#L224-L293)
 - [FilesystemManager.php](file://src/Filesystem/Managers/FilesystemManager.php)
 - [AuthManager.php](file://src/Auth/AuthManager.php)
 - [PermissionManager.php](file://src/Permission/PermissionManager.php)
@@ -361,7 +397,7 @@ SupportManager --> OperationResult : "支撑"
 - 契约接口
   - [AuditLoggerInterface::log(action, context):30-30](file://src/Contracts/AuditLoggerInterface.php#L30-L30)
     - 参数
-      - action: string，建议格式“模块.资源.操作”，如“core.setting.update”
+      - action: string，建议格式"模块.资源.操作"，如"core.setting.update"
       - context: array<string, mixed>，不含敏感字段
     - 返回: void
     - 异常: 无显式声明，实现需保证幂等与安全
@@ -487,9 +523,9 @@ Uninstall --> End(["结束"])
   - [LocalFileStorage](file://src/Filesystem/Drivers/LocalFileStorage.php)
   - [LaravelFilesystemAdapter](file://src/Filesystem/Adapters/LaravelFilesystemAdapter.php)
 - 基础设施默认实现
-  - [DefaultPathGenerator](file://src/Filesystem/Suport/DefaultPathGenerator.php)
-  - [DefaultFileLocator](file://src/Filesystem/Suport/DefaultFileLocator.php)
-  - [DefaultFileUrlResolver](file://src/Filesystem/Suport/DefaultFileUrlResolver.php)
+  - [DefaultPathGenerator](file://src/Filesystem/Support/DefaultPathGenerator.php)
+  - [DefaultFileLocator](file://src/Filesystem/Support/DefaultFileLocator.php)
+  - [DefaultFileUrlResolver](file://src/Filesystem/Support/DefaultFileUrlResolver.php)
 - 数据对象
   - [FileMetadata::__construct(...):34-41](file://src/Filesystem/DTOs/FileMetadata.php#L34-L41)
   - 方法: fromArray(data), toArray(), isPublic(), extension(), humanSize()
@@ -534,17 +570,17 @@ FileMetadata <-- FilesystemManager : "返回"
 - [FileUrlResolverInterface.php](file://src/Filesystem/Contracts/FileUrlResolverInterface.php)
 - [LocalFileStorage.php](file://src/Filesystem/Drivers/LocalFileStorage.php)
 - [LaravelFilesystemAdapter.php](file://src/Filesystem/Adapters/LaravelFilesystemAdapter.php)
-- [DefaultPathGenerator.php](file://src/Filesystem/Suport/DefaultPathGenerator.php)
-- [DefaultFileLocator.php](file://src/Filesystem/Suport/DefaultFileLocator.php)
-- [DefaultFileUrlResolver.php](file://src/Filesystem/Suport/DefaultFileUrlResolver.php)
+- [DefaultPathGenerator.php](file://src/Filesystem/Support/DefaultPathGenerator.php)
+- [DefaultFileLocator.php](file://src/Filesystem/Support/DefaultFileLocator.php)
+- [DefaultFileUrlResolver.php](file://src/Filesystem/Support/DefaultFileUrlResolver.php)
 - [FileMetadata.php:22-119](file://src/Filesystem/DTOs/FileMetadata.php#L22-L119)
 
 章节来源
 - [FilesystemManagerInterface.php](file://src/Filesystem/Contracts/FilesystemManagerInterface.php)
 - [FilesystemManager.php](file://src/Filesystem/Managers/FilesystemManager.php)
-- [DefaultPathGenerator.php](file://src/Filesystem/Suport/DefaultPathGenerator.php)
-- [DefaultFileLocator.php](file://src/Filesystem/Suport/DefaultFileLocator.php)
-- [DefaultFileUrlResolver.php](file://src/Filesystem/Suport/DefaultFileUrlResolver.php)
+- [DefaultPathGenerator.php](file://src/Filesystem/Support/DefaultPathGenerator.php)
+- [DefaultFileLocator.php](file://src/Filesystem/Support/DefaultFileLocator.php)
+- [DefaultFileUrlResolver.php](file://src/Filesystem/Support/DefaultFileUrlResolver.php)
 - [FileMetadata.php:22-119](file://src/Filesystem/DTOs/FileMetadata.php#L22-L119)
 
 ### 认证与权限模块 API 参考
@@ -574,7 +610,7 @@ FileMetadata <-- FilesystemManager : "返回"
 - 权限判断
   1) 调用 allows()/denies()/check()，传入权限码与上下文
 - 最佳实践
-  - 权限码建议“模块.资源.动作”格式
+  - 权限码建议"模块.资源.动作"格式
   - 在调用前准备上下文数据
 
 ```mermaid
@@ -815,16 +851,192 @@ NavigationItem <-- AdminManager : "返回"
 - [AppContext.php](file://src/Support/Contexts/AppContext.php)
 - [HasName.php](file://src/Support/Concerns/HasName.php)
 
+## 诊断命令 API
+
+DBCore 提供了统一的诊断命令接口，帮助宿主快速诊断 DBCore 接入状态。该命令通过 Artisan CLI 提供，支持 CLI 和程序化两种诊断方式。
+
+### 命令概览
+- 命令类：`DBCore\Commands\CheckCommand`
+- 命令签名：`dbcore:check`
+- 命令描述：诊断 DBCore 接入状态，检查配置、绑定、数据表等关键项
+- 执行方式：
+  - CLI：`php artisan dbcore:check`
+  - 程序化：通过 `app(CheckCommand::class)->handle()` 调用
+
+### 诊断检查流程
+命令按照以下顺序执行全面的诊断检查：
+
+1. **配置检查** - 验证配置文件可读性和全局开关状态
+2. **模块开关状态** - 显示已启用的模块数量和禁用模块列表
+3. **核心绑定检查** - 验证所有核心契约接口的 IoC 绑定状态
+4. **数据表检查** - 检查 DBCore 核心数据表的存在性
+5. **模块基础状态** - 验证各模块管理器的可用性
+6. **插件扫描检查** - 执行插件扫描并报告扫描错误
+
+### 插件扫描错误 API
+插件扫描错误提供了三种不同的输出格式，支持 CLI 和程序化两种使用方式：
+
+#### scanErrors() - 原始错误数组
+- 方法签名：`scanErrors(): array<string, list<string>>`
+- 返回：原始错误数据结构，键为插件目录路径，值为对应的错误信息数组
+- 使用场景：程序化处理，需要精确控制错误展示格式
+- 示例：`$errors = app(PluginManager::class)->scanErrors();`
+
+#### formatScanErrors() - 格式化错误输出
+- 方法签名：`formatScanErrors(): array<string>`
+- 返回：格式化后的可读文本行数组，包含插件名称、错误类型和详细信息
+- 特点：使用颜色编码和图标标识，适合 CLI 输出
+- 输出示例：
+  ```
+  [
+    "插件: plugin-a (plugins/plugin-a)",
+    "  ✗ [文件缺失] plugin.json 文件不存在",
+    "插件: plugin-b (plugins/plugin-b)", 
+    "  ✗ [JSON 解析] JSON 解析失败: Syntax error"
+  ]
+  ```
+
+#### scanErrorsSummary() - 简洁摘要
+- 方法签名：`scanErrorsSummary(): string`
+- 返回：一行式摘要信息，适用于日志记录或简单提示
+- 示例：`"插件扫描发现 2 个错误: plugin-a, plugin-b"`
+- 使用场景：监控系统集成或自动化脚本
+
+### 错误分类机制
+插件扫描错误支持智能分类，根据错误内容自动识别错误类型：
+
+| 错误类型 | 识别关键词 | 说明 |
+|---------|-----------|------|
+| 文件缺失 | `not exist`, `不存在` | 缺少必需的文件，如 `plugin.json` |
+| JSON 解析 | `json`, `parse`, `syntax` | JSON 格式错误或语法问题 |
+| 必填字段 | `required`, `必填` | 缺少必需字段，如 `alias`, `name` |
+| 格式错误 | `invalid`, `无效` | 字段值类型或格式不符合要求 |
+| 权限问题 | `permission`, `权限` | 文件或目录权限不足 |
+
+### CLI 输出格式
+诊断命令提供友好的 CLI 输出格式，使用图标和颜色标识不同状态：
+
+- ✓ 通过：绿色勾号，表示检查通过
+- ⚠ 警告：黄色感叹号，表示存在潜在问题  
+- ✗ 失败：红色叉号，表示严重问题
+
+输出示例：
+```
+【配置检查】
+  ✓ 配置文件可读取
+  ✓ 全局开关已启用
+
+【模块开关状态】
+  ✓ 已启用 9 个模块
+
+【核心绑定检查】
+  ✓ 基础支持管理器
+  ✓ 配置管理器
+  ...
+
+【数据表检查】
+  ✓ core_settings
+  ✓ core_plugins
+  ✓ core_audit_logs
+
+【插件扫描检查】
+  ✓ 扫描完成，发现 2 个插件
+  ⚠ 存在 2 个扫描错误
+
+    插件: plugin-a (plugins/plugin-a)
+      ✗ [文件缺失] plugin.json 文件不存在
+    插件: plugin-b (plugins/plugin-b)
+      ✗ [JSON 解析] JSON 解析失败: Syntax error
+```
+
+### 使用示例
+
+#### CLI 方式
+```bash
+# 基本诊断
+php artisan dbcore:check
+
+# 获取详细输出（如果实现支持）
+php artisan dbcore:check --verbose
+```
+
+#### 程序化方式
+```php
+// 1. CLI 方式
+use DBCore\Commands\CheckCommand;
+$result = app(CheckCommand::class)->handle();
+
+// 2. 获取插件扫描错误
+use DBCore\Plugin\PluginManager;
+$manager = app(PluginManager::class);
+
+// 执行扫描
+$manager->scan();
+
+// 获取原始错误数组
+$errors = $manager->scanErrors();
+
+// 获取格式化可读输出
+$formatted = $manager->formatScanErrors();
+foreach ($formatted as $line) {
+    echo $line . PHP_EOL;
+}
+
+// 获取一行式摘要
+$summary = $manager->scanErrorsSummary();
+```
+
+### 最佳实践
+- **定期运行**：建议在部署后和日常维护时定期运行诊断命令
+- **监控集成**：将诊断命令集成到 CI/CD 流程中，确保部署质量
+- **错误处理**：对于插件扫描错误，建议及时修复或移除有问题的插件
+- **配置验证**：确保配置文件正确发布和缓存，避免诊断结果不准确
+
+```mermaid
+sequenceDiagram
+participant User as "用户/CI系统"
+participant CLI as "Artisan CLI"
+participant Cmd as "CheckCommand"
+participant PM as "PluginManager"
+participant DB as "数据库"
+User->>CLI : "php artisan dbcore : check"
+CLI->>Cmd : "handle()"
+Cmd->>Cmd : "checkConfiguration()"
+Cmd->>Cmd : "checkModuleStatus()"
+Cmd->>Cmd : "checkCoreBindings()"
+Cmd->>Cmd : "checkDatabaseTables()"
+Cmd->>Cmd : "checkModulesAvailability()"
+Cmd->>PM : "scan()"
+Cmd->>PM : "scanErrors()"
+Cmd->>PM : "formatScanErrors()"
+Cmd->>PM : "scanErrorsSummary()"
+Cmd->>DB : "Schema : : hasTable()"
+Cmd->>Cmd : "outputSummary()"
+Cmd-->>CLI : "返回状态码"
+CLI-->>User : "诊断结果"
+```
+
+图表来源
+- [CheckCommand.php:56-87](file://src/Commands/CheckCommand.php#L56-L87)
+- [PluginManager.php:224-293](file://src/Plugin/PluginManager.php#L224-L293)
+
+**章节来源**
+- [CheckCommand.php:34-402](file://src/Commands/CheckCommand.php#L34-L402)
+- [PluginManager.php:224-293](file://src/Plugin/PluginManager.php#L224-L293)
+
 ## 依赖分析
 - 服务提供者绑定关系
   - DBCoreServiceProvider 在 register() 阶段完成配置合并与核心绑定，boot() 阶段完成引导与模块协调
   - 核心绑定涵盖 Setting、Plugin、Filesystem、Auth、Permission、Admin、Audit、Notification 等模块的契约与实现
+  - **新增**：诊断命令通过 `bootCommands()` 方法在 CLI 环境下注册
 - 模块间耦合
   - 通过契约接口解耦，模块间仅依赖接口，不直接依赖具体实现
   - 管理器之间通过依赖注入获取所需能力，避免循环依赖
+  - **新增**：诊断命令依赖多个模块的管理器和接口进行综合检查
 - 外部依赖
   - 基于 Laravel 12.x 的 Illuminate 组件生态
   - 可选依赖 filament/filament（启用 Admin 模块时）
+  - **新增**：依赖 Illuminate\Support\Facades\Schema 进行数据库表检查
 
 ```mermaid
 graph LR
@@ -837,11 +1049,15 @@ SP --> PERM["PermissionManager"]
 SP --> AUD["AuditManager"]
 SP --> NOTI["NotificationManager"]
 SP --> ADM["AdminManager"]
+SP --> CMD["CheckCommand"]
+CMD --> SCHEMA["Schema Facade"]
+CMD --> PM["PluginManager"]
 ```
 
 图表来源
 - [DBCoreServiceProvider.php:79-108](file://src/DBCoreServiceProvider.php#L79-L108)
 - [composer.json:30-52](file://composer.json#L30-L52)
+- [CheckCommand.php:7-17](file://src/Commands/CheckCommand.php#L7-L17)
 
 章节来源
 - [DBCoreServiceProvider.php:79-108](file://src/DBCoreServiceProvider.php#L79-L108)
@@ -856,6 +1072,10 @@ SP --> ADM["AdminManager"]
   - 路径生成、定位与 URL 解析通过基础设施接口抽象，便于替换高性能实现
 - 权限判断
   - 权限解析器与驱动分离，Spatie 驱动在不可用时回退至 Gate，避免启动阶段异常
+- **新增**：诊断命令优化
+  - 仅在 CLI 环境下注册，避免对 HTTP 请求产生不必要的开销
+  - 使用延迟绑定策略，按需解析各模块管理器
+  - 错误信息截断机制，避免过长错误信息影响输出性能
 
 ## 故障排查指南
 - 常见异常类型与来源
@@ -868,13 +1088,22 @@ SP --> ADM["AdminManager"]
   - 插件相关：[PluginException](file://src/Plugin/Exceptions/PluginException.php), [InvalidPluginException](file://src/Plugin/Exceptions/InvalidPluginException.php), [PluginAlreadyExistsException](file://src/Plugin/Exceptions/PluginAlreadyExistsException.php), [PluginDependencyException](file://src/Plugin/Exceptions/PluginDependencyException.php), [PluginLifecycleException](file://src/Plugin/Exceptions/PluginLifecycleException.php), [PluginNotFoundException](file://src/Plugin/Exceptions/PluginNotFoundException.php)
   - 后台相关：[AdminException](file://src/Admin/Exceptions/AdminException.php), [AdminInitializationException](file://src/Admin/Exceptions/AdminInitializationException.php)
   - 支持与通用：[DBCoreException](file://src/Support/Exceptions/DBCoreException.php), [InvalidConfigurationException](file://src/Support/Exceptions/InvalidConfigurationException.php), [RuntimeOperationException](file://src/Support/Exceptions/RuntimeOperationException.php)
+  - **新增**：诊断命令相关
+    - 命令注册失败：检查 `bootCommands()` 方法是否在 CLI 环境下调用
+    - 插件扫描错误：使用 `scanErrors()`, `formatScanErrors()`, `scanErrorsSummary()` 方法获取详细信息
+    - 配置文件问题：确保已发布配置文件并正确缓存
+
 - 排查建议
   - 检查配置文件 dbcore.php 的模块开关与驱动选择
   - 确认各模块的契约绑定是否正确，避免容器解析失败
   - 审计与通知的渠道实现需在引导阶段完成注册
   - 插件生命周期异常需关注依赖与版本兼容性
+  - **新增**：使用诊断命令快速定位问题
+    - 运行 `php artisan dbcore:check` 获取全面诊断报告
+    - 检查插件扫描错误：`app(PluginManager::class)->formatScanErrors()`
+    - 验证配置文件发布：`php artisan vendor:publish --tag=dbcore-config`
 
-章节来源
+**章节来源**
 - [AuthException.php](file://src/Auth/Exceptions/AuthException.php)
 - [PermissionException.php](file://src/Permission/Exceptions/PermissionException.php)
 - [FilesystemException.php](file://src/Filesystem/Exceptions/FilesystemException.php)
@@ -884,15 +1113,17 @@ SP --> ADM["AdminManager"]
 - [PluginException.php](file://src/Plugin/Exceptions/PluginException.php)
 - [AdminException.php](file://src/Admin/Exceptions/AdminException.php)
 - [DBCoreException.php](file://src/Support/Exceptions/DBCoreException.php)
+- [CheckCommand.php:312-316](file://src/Commands/CheckCommand.php#L312-L316)
 
 ## 结论
-DBCore 通过清晰的契约接口与模块化设计，提供了可替换、可扩展且易于集成的基础设施能力。开发者应优先依赖契约接口进行编程，利用统一的结果对象与上下文对象提升一致性与可观测性。在生产环境中，建议结合配置文件与引导流程，确保模块按需启用与正确绑定。
+DBCore 通过清晰的契约接口与模块化设计，提供了可替换、可扩展且易于集成的基础设施能力。新增的诊断命令 API 进一步增强了系统的可观测性和易用性，为开发者提供了便捷的故障排查工具。开发者应优先依赖契约接口进行编程，利用统一的结果对象与上下文对象提升一致性与可观测性。在生产环境中，建议结合配置文件与引导流程，确保模块按需启用与正确绑定。同时，定期使用诊断命令检查系统健康状态，及时发现和解决问题。
 
 ## 附录
 - 配置与引导
   - 配置文件：[dbcore.php](file://config/dbcore.php)
   - 服务提供者：[DBCoreServiceProvider.php:71-404](file://src/DBCoreServiceProvider.php#L71-L404)
   - Composer 集成：[composer.json:23-28](file://composer.json#L23-L28)
+  - **新增**：Artisan 命令注册：[DBCoreServiceProvider.php:309-316](file://src/DBCoreServiceProvider.php#L309-L316)
 - 路由与视图
   - 路由：[api.php](file://routes/api.php), [web.php](file://routes/web.php)
   - 视图与语言包：[resources/views](file://resources/views), [resources/lang/zh_CN/core.php](file://resources/lang/zh_CN/core.php)
@@ -901,3 +1132,7 @@ DBCore 通过清晰的契约接口与模块化设计，提供了可替换、可�
   - 插件表：[2026_03_17_000002_create_core_plugins_table.php](file://database/migrations/plugin/2026_03_17_000002_create_core_plugins_table.php)
   - 审计日志表：[2026_03_17_000003_create_core_audit_logs_table.php](file://database/migrations/audit/2026_03_17_000003_create_core_audit_logs_table.php)
   - 种子：[DatabaseSeeder.php](file://database/seeders/DatabaseSeeder.php)
+- **新增**：诊断命令文档
+  - 命令实现：[CheckCommand.php](file://src/Commands/CheckCommand.php)
+  - 插件扫描错误 API：[PluginManager.php:224-293](file://src/Plugin/PluginManager.php#L224-L293)
+  - 开发指南：[host-integration-minimum-guide.md](file://docs/development/host-integration-minimum-guide.md)
