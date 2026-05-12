@@ -7,6 +7,12 @@ alwaysApply: true
 
 DBCore 是 DBShop / DBMall / DBErp 的共享基础设施层，基于 Laravel + Filament + Plugin System。
 
+## 运行时基线（主线）
+
+- **PHP**：`^8.3`（见 `composer.json`），**不再支持 PHP 8.2**。
+- **Laravel 组件**：`illuminate/*` **`^13.0`**，与 **Laravel 13** 对齐；**不再保证 Laravel 12** 宿主可解析或运行。
+- 历史 Laravel 12 兼容线应通过 **Git 分支或标签** 固定，勿在本主线中回退约束。
+
 ## 允许的核心模块
 
 Support / Admin / Auth / Permission / Plugin / Setting / Filesystem / Audit / Notification

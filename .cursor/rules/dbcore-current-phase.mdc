@@ -28,7 +28,7 @@
 
 项目定位：
 DBCore 是 DBShop（单商户商城）、DBMall（多商户平台）、DBErp（ERP系统）的共享核心基础设施层。
-统一技术路线：Laravel + Filament + Plugin System。
+统一技术路线：**Laravel 13** + Filament + Plugin System；**运行与开发环境以 PHP 8.3+ 为准**（与 `composer.json` 一致）。
 
 边界约束：
 - DBCore 只做共享基础设施，不承载商品、订单、库存、财务、结算、商户、ERP 业务域逻辑
@@ -37,7 +37,7 @@ DBCore 是 DBShop（单商户商城）、DBMall（多商户平台）、DBErp（E
 - Filament 只用于后台基础设施，不用于具体业务后台
 
 开发规范：
-- 按 Laravel package 风格开发
+- 按 Laravel package 风格开发；宿主与测试栈以 **Laravel 13** 为准
 - 命名空间统一为 DBCore\\
 - PHP 文件默认带中文类注释、方法注释、必要中文行内注释
 - 强调接口化、契约化、模块化、可扩展设计

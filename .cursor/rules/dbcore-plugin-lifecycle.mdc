@@ -32,7 +32,7 @@ alwaysApply: false
 ## 约束
 
 - 插件不能直接修改、覆盖或 hack core 代码
-- 必须考虑依赖检查、版本检查、幂等性
+- 必须考虑依赖检查、版本检查、幂等性；宿主框架基线为 **Laravel 13**，与 DBCore `illuminate/* ^13.0` 表述一致，避免假设 Laravel 12 行为
 - 扩展点优先使用 Contracts / Events / Listeners
 
 ## 测试要求

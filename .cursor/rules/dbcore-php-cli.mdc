@@ -14,4 +14,4 @@ alwaysApply: true
 3. 在 **PowerShell** 中可在单条命令前临时调整 PATH，例如：  
    `$env:Path = "$env:USERPROFILE\.config\herd\bin\php83;$env:Path"`，再调用 `php` / `composer`。
 
-不要在未确认版本的情况下假定系统 PATH 中的 `php` 为 8.3；若输出仍为 8.2，应显式使用上述路径或先修正 PATH。
+不要在未确认版本的情况下假定系统 PATH 中的 `php` 为 8.3。若 `php -v` 仍为 **8.2**，说明当前 Shell **不满足本仓库最低要求**，应显式使用 **`PHP_PATH` / Herd `php83` 全路径** 或先修正 PATH，再继续执行 `composer` / `pest` 等命令。
