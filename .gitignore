@@ -1,2 +1,45 @@
+# Dependencies
 /vendor/
+
+# IDE
 /.idea/
+/.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Test & analysis caches
+.phpunit.result.cache
+.phpunit.cache
+.php-cs-fixer.cache
+.phpstan.cache
+.phpstan.result.cache
+
+# MkDocs generated site
+/site/
+
+# Local AI wiki cache
+/.qoder/
+
+# Logs
+*.log
+
+# Keep local / GitHub-private: not published to GitHub or Packagist
+/.github/
+/.cursor/
+/.cursorrules
+/tests/
+/docs/
+/mkdocs.yml
+/requirements-docs.txt
+/phpunit.xml
+/dbcore-ide-templates-kit-zh/
+/DBCore-核心模块说明表.md

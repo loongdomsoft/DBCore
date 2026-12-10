@@ -123,4 +123,4 @@ API 当前收缩为后续可扩展的 API Foundation。
 
 ## License
 
-Commercial / Private
+The MIT License (MIT). Please see [LICENSE](LICENSE) for more information.

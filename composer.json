@@ -2,7 +2,12 @@
     "name": "dbcore/dbcore",
     "description": "DBCore for Laravel + Filament",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "DBCore Team"
+        }
+    ],
     "keywords": [
         "dbcore",
         "laravel",
